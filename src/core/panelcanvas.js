@@ -184,7 +184,9 @@ const prim = {
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     rrect(ctx, x - w / 2 + u * 0.04, y - h / 2 + u * 0.05, w, h, u * 0.1); ctx.fill();
     const g = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
-    g.addColorStop(0, it.lit ? it.lit : '#3a4047'); g.addColorStop(1, it.lit ? it.lit : '#24282d');
+    // it.face: optional unlit face colours [top, bottom] (e.g. white plastic push buttons)
+    const face = it.face || ['#3a4047', '#24282d'];
+    g.addColorStop(0, it.lit ? it.lit : face[0]); g.addColorStop(1, it.lit ? it.lit : face[1]);
     ctx.fillStyle = g;
     rrect(ctx, x - w / 2, y - h / 2, w, h, u * 0.1);
     ctx.fill();
@@ -195,7 +197,7 @@ const prim = {
       label(glow, it.text || '', x, y, ts, '#000');
     }
     if (it.text) {
-      if (it.lit) label(ctx, it.text, x, y, ts, '#111');
+      if (it.lit || it.face) label(ctx, it.text, x, y, ts, '#111');
       else legend(env, it.text, x, y, ts, COLORS.ink);
     }
   },

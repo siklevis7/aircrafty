@@ -54,20 +54,23 @@ const LAYOUTS = {
     T('FUEL PUMP\nR', { key: 'fuelPump2', marks: ONOFF }),
   ]] },
   pitot: { bg: PLATE, screws: false, rows: [[T('PITOT\nHEAT', { key: 'pitotHeat', marks: ONOFF })]] },
+  // LIGHTS: four white push-button switches (lit while ON)
   extLights: { bg: PLATE, screws: false, rows: [[
-    T('LANDING', { key: 'light.landing', marks: ONOFF, scale: 0.9 }),
-    T('TAXI', { key: 'light.taxi', marks: ONOFF, scale: 0.9 }),
-    T('POSITION', { key: 'light.nav', marks: ONOFF, scale: 0.9 }),
-    T('STROBE', { key: 'light.strobe', marks: ONOFF, scale: 0.9 }),
+    B('LANDING', { key: 'light.landing', toggle: true, face: ['#d9d7d0', '#b4b2ab'], ts: 0.15, bw: 0.9, bh: 1.05, litFn: (S) => (S.s('light.landing') ? '#f4efdc' : null) }),
+    B('TAXI', { key: 'light.taxi', toggle: true, face: ['#d9d7d0', '#b4b2ab'], ts: 0.15, bw: 0.9, bh: 1.05, litFn: (S) => (S.s('light.taxi') ? '#f4efdc' : null) }),
+    B('POSITION', { key: 'light.nav', toggle: true, face: ['#d9d7d0', '#b4b2ab'], ts: 0.15, bw: 0.9, bh: 1.05, litFn: (S) => (S.s('light.nav') ? '#f4efdc' : null) }),
+    B('STROBE', { key: 'light.strobe', toggle: true, face: ['#d9d7d0', '#b4b2ab'], ts: 0.15, bw: 0.9, bh: 1.05, litFn: (S) => (S.s('light.strobe') ? '#f4efdc' : null) }),
   ]] },
+  // INSTRUMENT and FLOOD rotary knobs (OFF / ON here; dimming is not modelled)
   intLights: { bg: PLATE, screws: false, rows: [[
-    T('INSTR\nLIGHT', { key: 'light.panel', marks: ONOFF, scale: 0.9 }),
-    T('FLOOD', { key: 'light.flood', marks: ONOFF, scale: 0.9 }),
-    K('DIM', { angle: 0.6, style: 'round', scale: 0.8, marks: [{ a: -1.2, t: 'MIN' }, { a: 1.2, t: 'MAX' }] }),
+    K('INSTRUMENT', { key: 'light.panel', values: [false, true], marks: ['OFF', 'ON'], sweep: 2.0, style: 'round', scale: 0.85, name: 'INSTRUMENT light knob' }),
+    K('FLOOD', { key: 'light.flood', values: [false, true], marks: ['OFF', 'ON'], sweep: 2.0, style: 'round', scale: 0.85, name: 'FLOOD light knob' }),
   ]] },
   emergency: { bg: PLATE, screws: false, rows: [[
-    G('EMERG', { key: 'elec.emergency', marks: ONOFF, name: 'EMERGENCY switch' }),
-    A('EMERG\nON', 'amber', { lit: (S) => !!S.s('elec.emergency'), ts: 0.17, aw: 1.1 }),
+    G('EMERGENCY', { key: 'elec.emergency', marks: ONOFF, name: 'EMERGENCY switch' }),
+  ]] },
+  elt: { bg: PLATE, screws: false, rows: [[
+    T('ELT', { values: ['ARM', 'ON'], marks: ['ON', 'ARM'], scale: 0.85, name: 'ELT remote switch' }),
   ]] },
   flaps: { bg: PLATE, screws: false, rowH: [1.1, 2.2], rows: [
     [A('UP', 'green', { lit: (S) => S.a.flapUp.state !== 'off', ts: 0.24, aw: 1.1, ah: 0.5 }), A('APP', 'amber', { lit: (S) => S.a.flapApp.state !== 'off', ts: 0.24, aw: 1.1, ah: 0.5 }), A('LDG', 'amber', { lit: (S) => S.a.flapLdg.state !== 'off', ts: 0.24, aw: 1.1, ah: 0.5 })],
@@ -347,7 +350,7 @@ export function buildFlightDeck(systems) {
     const o = (overrides[id] = overrides[id] || {});
     const step = (list, cur, d) => list[Math.max(0, Math.min(list.length - 1, list.indexOf(cur) + d))];
     if (src.t === 'button') {
-      const r = src.key ? trySet(src.key, true) : { ok: true };
+      const r = src.key ? trySet(src.key, src.toggle ? !getS(src.key) : true) : { ok: true };
       if (!src.litFn || r.ok === false) { o.lit = '#e8e2c8'; setTimeout(() => { delete o.lit; repaint?.(); }, 250); }
       return r;
     }
@@ -557,26 +560,37 @@ export function buildFlightDeck(systems) {
     screen: true, z: 0.0075, state: mfdState, subs: [{ partId: 'da42fd-eis', area: D.MFD_AREAS.eis }],
   });
 
-  // standby instruments: top centre of the panel
-  const stbyY = 0.158;
-  const stby = (partId, x, size, drawer, state) => {
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(size * 0.47, size * 0.5, 0.018, 36), mats.black);
-    ring.rotation.x = Math.PI / 2; ring.position.set(x, stbyY, 0.004); ring.userData.partId = partId; panel.add(ring);
-    zone(panel, partId, size, size, x, stbyY, drawer, { z: 0.0135, state, noGlow: true, flat: true, ppm: 5200 });
-    const glass = noRay(new THREE.Mesh(new THREE.CircleGeometry(size * 0.44, 32), new THREE.MeshPhysicalMaterial({ color: '#0a0c0e', transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false })));
-    glass.position.set(x, stbyY, 0.016); glass.renderOrder = 3; panel.add(glass);
-  };
-  stby('da42fd-stby-asi', -0.088, 0.072, D.drawStbyASI, () => ({ ias: q(fd.ias, 0.5) }));
-  stby('da42fd-stby-att', -0.008, 0.078, D.drawStbyAtt, () => {
-    const c = snap().c || {};
-    return { pitch: q(fd.pitch, 0.2), bank: q(fd.bank, 0.3), powered: !!c.stbyAtt, onEmerg: !c.master && !!getS('elec.emergency') };
-  });
-  stby('da42fd-stby-alt', 0.072, 0.072, D.drawStbyAlt, () => ({ alt: q(fd.alt, 5), baroStby: fd.baro.toFixed(2) }));
+  // electronic standby unit, top centre: attitude screen beside a digital IAS / ALT screen
+  {
+    const SX = 0.0, SY = 0.158, UW = 0.15, UH = 0.068;
+    const house = new THREE.Mesh(new RoundedBoxGeometry(UW, UH, 0.022, 3, 0.006), mats.black);
+    house.position.set(SX, SY, 0.002); house.castShadow = true; house.userData.partId = 'da42fd-stby-att'; panel.add(house);
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: '#0a0c0e', transparent: true, opacity: 0.1, roughness: 0.06, depthWrite: false });
+    const scr = (partId, w, h, x, y, drawer, state) => {
+      zone(panel, partId, w, h, x, y, drawer, { z: 0.0135, state, noGlow: true, flat: true, ppm: 5200 });
+      const g = noRay(new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat)); g.position.set(x, y, 0.0145); g.renderOrder = 3; panel.add(g);
+    };
+    const powered = () => !!(snap().c || {}).stbyAtt;
+    scr('da42fd-stby-att', 0.056, 0.056, SX - 0.034, SY, D.drawStbyAtt, () => {
+      const c = snap().c || {};
+      return { pitch: q(fd.pitch, 0.2), bank: q(fd.bank, 0.3), powered: !!c.stbyAtt, onEmerg: !c.master && !!getS('elec.emergency') };
+    });
+    scr('da42fd-stby-asi', 0.06, 0.027, SX + 0.036, SY + 0.0145, D.drawStbyASI, () => ({ ias: q(fd.ias, 1), powered: powered() }));
+    scr('da42fd-stby-alt', 0.06, 0.027, SX + 0.036, SY - 0.0145, D.drawStbyAlt, () => ({ alt: q(fd.alt, 10), baroStby: fd.baro.toFixed(2), powered: powered() }));
+  }
+  // panel clock (local time)
+  {
+    const CX = 0.135, CY = 0.158, CS = 0.056;
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(CS * 0.5, CS * 0.53, 0.014, 36), mats.chrome);
+    ring.rotation.x = Math.PI / 2; ring.position.set(CX, CY, 0.003); ring.userData.partId = 'da42fd-clock'; panel.add(ring);
+    zone(panel, 'da42fd-clock', CS, CS, CX, CY, D.drawClock, { z: 0.011, state: () => { const d = new Date(); return { h: d.getHours(), m: d.getMinutes() }; }, noGlow: true, flat: true, ppm: 5200 });
+  }
 
   // switch plates
-  zone(panel, 'da42fd-ext-lights', 0.2, 0.072, -0.39, 0.16, LAYOUTS.extLights, { side: 'L' });
-  zone(panel, 'da42fd-int-lights', 0.125, 0.072, -0.205, 0.16, LAYOUTS.intLights, { side: 'L' });
-  zone(panel, 'da42fd-emergency', 0.105, 0.072, 0.175, 0.16, LAYOUTS.emergency);
+  zone(panel, 'da42fd-int-lights', 0.1, 0.072, -0.445, 0.16, LAYOUTS.intLights, { side: 'L' });
+  zone(panel, 'da42fd-ext-lights', 0.17, 0.072, -0.3, 0.16, LAYOUTS.extLights, { side: 'L' });
+  zone(panel, 'da42fd-emergency', 0.075, 0.072, -0.165, 0.16, LAYOUTS.emergency, { side: 'L' });
+  zone(panel, 'da42fd-elt', 0.06, 0.072, 0.205, 0.16, LAYOUTS.elt, { side: 'R' });
   zone(panel, 'da42fd-flaps', 0.13, 0.13, 0.38, 0.125, LAYOUTS.flaps, { side: 'R' });
   zone(panel, 'da42fd-fuel-pumps', 0.13, 0.08, 0.38, 0.015, LAYOUTS.fuelPitot, { side: 'R' });
   zone(panel, 'da42fd-pitot-heat', 0.11, 0.085, 0.27 + 0.055 - 0.13, -0.16, LAYOUTS.pitot, { side: 'C' });

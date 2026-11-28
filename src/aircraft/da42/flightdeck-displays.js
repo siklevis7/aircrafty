@@ -609,88 +609,82 @@ export function drawBezel(ctx, W, H, s) {
 }
 
 // ---------------------------------------------------------------------- standby instruments
-function dialFace(ctx, W, H) {
-  ctx.fillStyle = '#16181b'; rrect(ctx, 0, 0, W, H, W * 0.08); ctx.fill();
-  for (const [sx, sy] of [[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]]) {
-    ctx.fillStyle = '#3c4148'; ctx.beginPath(); ctx.arc(W * sx, H * sy, W * 0.035, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = '#050505'; ctx.beginPath(); ctx.arc(W / 2, H / 2, W * 0.44, 0, Math.PI * 2); ctx.fill();
-}
+// ---- electronic standby unit (top centre): an attitude screen beside a digital IAS / ALT screen
 const nightTint = (s, col) => (s.night ? (s.backlight ? col : '#5b5b5b') : col);
-
-export function drawStbyASI(ctx, W, H, s) {
-  dialFace(ctx, W, H);
-  const cx = W / 2, cy = H / 2, r = W * 0.4;
-  const max = 220, min = 40;
-  // 40 kt at the top-left start, sweeping ~330°
-  const ang = (v) => -Math.PI / 2 + ((Math.max(min * 0.6, Math.min(max, v)) - min * 0.6) / (max - min * 0.6)) * Math.PI * 1.85;
-  const arc = (a, b, col, rad, wid) => { ctx.strokeStyle = col; ctx.lineWidth = wid; ctx.beginPath(); ctx.arc(cx, cy, rad, ang(a), ang(b)); ctx.stroke(); };
-  arc(SPEEDS.white[0], SPEEDS.white[1], '#f2f2f2', r * 0.82, r * 0.07);
-  arc(SPEEDS.green[0], SPEEDS.green[1], '#1dbb3c', r * 0.92, r * 0.09);
-  arc(SPEEDS.yellow[0], SPEEDS.yellow[1], '#f2c400', r * 0.92, r * 0.09);
-  const radial = (v, col) => { const a = ang(v); ctx.strokeStyle = col; ctx.lineWidth = r * 0.05; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78); ctx.lineTo(cx + Math.cos(a) * r * 1.0, cy + Math.sin(a) * r * 1.0); ctx.stroke(); };
-  radial(SPEEDS.vne, '#e0251c'); radial(SPEEDS.vmca, '#e0251c'); radial(SPEEDS.vyse, '#2a8cff');
-  const ink = nightTint(s, '#f4f4f0');
-  for (let v = 40; v <= 220; v += 10) {
-    const a = ang(v);
-    ctx.strokeStyle = ink; ctx.lineWidth = v % 20 ? 1.5 : 2.5;
-    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * (v % 20 ? 0.8 : 0.74), cy + Math.sin(a) * r * (v % 20 ? 0.8 : 0.74)); ctx.lineTo(cx + Math.cos(a) * r * 0.86, cy + Math.sin(a) * r * 0.86); ctx.stroke();
-    if (v % 40 === 0) plain(ctx, String(v), cx + Math.cos(a) * r * 0.58, cy + Math.sin(a) * r * 0.58, r * 0.2, ink);
-  }
-  plain(ctx, 'KNOTS', cx, cy + r * 0.3, r * 0.14, ink, 'center', 'middle', 600);
-  needle(ctx, cx, cy, ang(Math.max(min * 0.6, s.ias || 0)), r * 0.82);
+function lcd(ctx, W, H) {
+  ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
-export function drawStbyAlt(ctx, W, H, s) {
-  dialFace(ctx, W, H);
-  const cx = W / 2, cy = H / 2, r = W * 0.4;
-  const ink = nightTint(s, '#f4f4f0');
-  for (let i = 0; i < 50; i++) {
-    const a = -Math.PI / 2 + (i / 50) * Math.PI * 2;
-    ctx.strokeStyle = ink; ctx.lineWidth = i % 5 ? 1.5 : 2.5;
-    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * (i % 5 ? 0.88 : 0.8), cy + Math.sin(a) * r * (i % 5 ? 0.88 : 0.8)); ctx.lineTo(cx + Math.cos(a) * r * 0.96, cy + Math.sin(a) * r * 0.96); ctx.stroke();
-    if (i % 5 === 0) plain(ctx, String(i / 5), cx + Math.cos(a) * r * 0.66, cy + Math.sin(a) * r * 0.66, r * 0.2, ink);
-  }
-  // Kollsman window
-  ctx.fillStyle = '#000'; ctx.fillRect(cx + r * 0.22, cy - r * 0.1, r * 0.5, r * 0.2);
-  plain(ctx, s.baroStby || '29.92', cx + r * 0.47, cy, r * 0.13, ink);
-  const alt = s.alt || 0;
-  needle(ctx, cx, cy, -Math.PI / 2 + ((alt / 10000) % 1) * Math.PI * 2, r * 0.45, 0.06, '#cfd3d6');
-  needle(ctx, cx, cy, -Math.PI / 2 + ((alt / 1000) % 10) / 10 * Math.PI * 2, r * 0.5, 0.09);
-  needle(ctx, cx, cy, -Math.PI / 2 + ((alt % 1000) / 1000) * Math.PI * 2, r * 0.86, 0.05);
-}
-function needle(ctx, cx, cy, a, len, wid = 0.05, col = '#f4f4f0') {
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
-  ctx.fillStyle = col;
-  ctx.beginPath(); ctx.moveTo(-len * 0.15, -len * wid); ctx.lineTo(len, 0); ctx.lineTo(-len * 0.15, len * wid); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(0, 0, len * 0.08 + 3, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
+/** Square attitude screen: sky / ground, pitch ladder, bank scale, orange aircraft symbol. */
 export function drawStbyAtt(ctx, W, H, s) {
-  dialFace(ctx, W, H);
-  const cx = W / 2, cy = H / 2, r = W * 0.42;
+  lcd(ctx, W, H);
+  if (!s.powered) { plain(ctx, 'NO POWER', W / 2, H / 2, H * 0.1, '#5b5b5b'); return; }
+  const cx = W / 2, cy = H / 2, r = W * 0.5, k = H * 0.022; // pixels per degree of pitch
   ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-  ctx.translate(cx, cy); ctx.rotate(-(s.bank || 0) * Math.PI / 180); ctx.translate(0, (s.pitch || 0) * r * 0.045);
-  ctx.fillStyle = '#2d7fd6'; ctx.fillRect(-W, -W, W * 2, W);
-  ctx.fillStyle = '#6b4320'; ctx.fillRect(-W, 0, W * 2, W);
-  ctx.fillStyle = '#fff'; ctx.fillRect(-W, -1.5, W * 2, 3);
-  for (const p of [-20, -10, 10, 20]) { const y = -p * r * 0.045; ctx.fillRect(-r * (Math.abs(p) === 10 ? 0.25 : 0.4), y - 1, r * (Math.abs(p) === 10 ? 0.5 : 0.8), 2); }
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  ctx.translate(cx, cy); ctx.rotate(-(s.bank || 0) * Math.PI / 180); ctx.translate(0, (s.pitch || 0) * k);
+  const sky = ctx.createLinearGradient(0, -H, 0, 0); sky.addColorStop(0, '#0b4fb3'); sky.addColorStop(1, '#3b8eea');
+  ctx.fillStyle = sky; ctx.fillRect(-W * 2, -H * 2, W * 4, H * 2);
+  ctx.fillStyle = '#7a4a1f'; ctx.fillRect(-W * 2, 0, W * 4, H * 2);
+  ctx.fillStyle = '#fff'; ctx.fillRect(-W * 2, -1.5, W * 4, 3);
+  for (const p of [-20, -15, -10, -5, 5, 10, 15, 20]) {
+    const y = -p * k, half = r * (p % 10 ? 0.12 : 0.26);
+    ctx.fillRect(-half, y - 1, half * 2, 2);
+    if (!(p % 10)) { plain(ctx, String(Math.abs(p)), -half - r * 0.1, y, H * 0.06, '#fff'); plain(ctx, String(Math.abs(p)), half + r * 0.1, y, H * 0.06, '#fff'); }
+  }
   ctx.restore();
-  // fixed bank marks and the orange aircraft symbol
+  // bank scale with the sky pointer
   ctx.save(); ctx.translate(cx, cy);
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-  for (const a of [-60, -30, -20, -10, 0, 10, 20, 30, 60]) { const ra = a * Math.PI / 180; ctx.beginPath(); ctx.moveTo(Math.sin(ra) * r * 0.86, -Math.cos(ra) * r * 0.86); ctx.lineTo(Math.sin(ra) * r * 0.98, -Math.cos(ra) * r * 0.98); ctx.stroke(); }
-  ctx.fillStyle = '#ff8c1a';
-  ctx.fillRect(-r * 0.55, -2.5, r * 0.38, 5); ctx.fillRect(r * 0.17, -2.5, r * 0.38, 5);
-  ctx.beginPath(); ctx.arc(0, 0, r * 0.05, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-  // power-off flag when the gyro has no power
-  if (!s.powered) {
-    ctx.save(); ctx.translate(cx + r * 0.45, cy - r * 0.45); ctx.rotate(0.5);
-    ctx.fillStyle = '#e0251c'; ctx.fillRect(-r * 0.28, -r * 0.1, r * 0.56, r * 0.2);
-    plain(ctx, 'OFF', 0, 1, r * 0.14, '#fff');
-    ctx.restore();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.78, -Math.PI * 5 / 6, -Math.PI / 6); ctx.stroke();
+  for (const a of [-60, -45, -30, -20, -10, 10, 20, 30, 45, 60]) {
+    const ra = a * Math.PI / 180, l = Math.abs(a) % 30 ? 0.06 : 0.11;
+    ctx.beginPath(); ctx.moveTo(Math.sin(ra) * r * 0.78, -Math.cos(ra) * r * 0.78); ctx.lineTo(Math.sin(ra) * r * (0.78 + l), -Math.cos(ra) * r * (0.78 + l)); ctx.stroke();
   }
-  // emergency battery test / status lamp under the gauge
-  ctx.fillStyle = s.onEmerg ? '#ffb000' : '#3a3a3a'; ctx.beginPath(); ctx.arc(W * 0.86, H * 0.86, W * 0.03, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -r * 0.78); ctx.lineTo(-r * 0.05, -r * 0.9); ctx.lineTo(r * 0.05, -r * 0.9); ctx.closePath(); ctx.fill();
+  ctx.rotate(-(s.bank || 0) * Math.PI / 180);
+  ctx.beginPath(); ctx.moveTo(0, -r * 0.76); ctx.lineTo(-r * 0.05, -r * 0.66); ctx.lineTo(r * 0.05, -r * 0.66); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // fixed aircraft symbol
+  ctx.fillStyle = '#ffb000'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.rect(cx + sx * r * 0.18 - (sx < 0 ? r * 0.32 : 0), cy - 2.5, r * 0.32, 5); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.04, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (s.onEmerg) { ctx.fillStyle = '#ffb000'; plain(ctx, 'EMERG BATT', cx, H * 0.92, H * 0.07, '#ffb000'); }
+}
+/** One line of the digital standby screen: small label and a large reading. */
+function digital(ctx, W, H, s, label, value, unit, sub) {
+  lcd(ctx, W, H);
+  const ink = nightTint(s, '#f2f2ee');
+  if (!s.powered) { plain(ctx, '----', W * 0.55, H * 0.5, H * 0.38, '#3a3a3a'); return; }
+  plain(ctx, label, W * 0.06, H * 0.25, H * 0.2, '#38d6e8', 'left');
+  plain(ctx, value, W * 0.8, H * 0.58, H * 0.5, ink, 'right', 'middle', 600);
+  plain(ctx, unit, W * 0.83, H * 0.66, H * 0.18, '#38d6e8', 'left');
+  if (sub) plain(ctx, sub, W * 0.06, H * 0.78, H * 0.17, '#38d6e8', 'left');
+}
+export function drawStbyASI(ctx, W, H, s) {
+  digital(ctx, W, H, s, 'IAS', String(Math.round(Math.max(0, s.ias || 0) < 30 ? 0 : s.ias)), 'KT');
+}
+export function drawStbyAlt(ctx, W, H, s) {
+  digital(ctx, W, H, s, 'ALT', String(Math.round((s.alt || 0) / 10) * 10), 'FT', `${s.baroStby || '29.92'} IN`);
+}
+/** Analogue panel clock (real local time). */
+export function drawClock(ctx, W, H, s) {
+  const cx = W / 2, cy = H / 2, r = W * 0.46;
+  ctx.fillStyle = '#16181b'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#050505'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  const ink = nightTint(s, '#f4f4f0');
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2;
+    ctx.strokeStyle = ink; ctx.lineWidth = i % 5 ? 1 : 3;
+    ctx.beginPath(); ctx.moveTo(cx + Math.sin(a) * r * (i % 5 ? 0.88 : 0.8), cy - Math.cos(a) * r * (i % 5 ? 0.88 : 0.8)); ctx.lineTo(cx + Math.sin(a) * r * 0.95, cy - Math.cos(a) * r * 0.95); ctx.stroke();
+    if (i % 15 === 0) plain(ctx, String(i / 5 || 12), cx + Math.sin(a) * r * 0.62, cy - Math.cos(a) * r * 0.62, r * 0.24, ink);
+  }
+  const hand = (a, len, wid, col) => {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(-wid, r * 0.12); ctx.lineTo(0, -len); ctx.lineTo(wid, r * 0.12); ctx.closePath(); ctx.fill(); ctx.restore();
+  };
+  hand(((s.h % 12) + s.m / 60) / 12 * Math.PI * 2, r * 0.5, r * 0.06, ink);
+  hand(s.m / 60 * Math.PI * 2, r * 0.8, r * 0.045, ink);
+  ctx.fillStyle = '#ff8c1a'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.06, 0, Math.PI * 2); ctx.fill();
 }
