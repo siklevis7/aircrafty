@@ -1001,6 +1001,8 @@ export const flightDeckCamera = {
     Pilot: { position: [-0.22, 0.98, -0.32], target: [0.5, 0.64, -0.24] },
     Copilot: { position: [-0.22, 0.98, 0.32], target: [0.5, 0.64, 0.05] },
     Panel: { position: [-0.32, 0.9, 0.0], target: [0.5, 0.62, 0.0] },
+    // classic cockpit photo angle: centred between the front seat backs, whole panel, sticks and console
+    'Straight on': { position: [-0.7, 1.06, 0.0], target: [0.5, 0.55, 0.0] },
     'Centre console': { position: [-0.1, 0.9, 0.12], target: [0.15, 0.33, 0.0] },
     'Switch panel': { position: [0.12, 0.66, -0.2], target: [0.5, 0.47, -0.18] },
     'Rear seat': { position: [-1.15, 1.04, 0.0], target: [0.45, 0.62, -0.08] },
