@@ -14,10 +14,12 @@ import { walkaround } from './walkaround.js';
 import { fdParts, fdCategories } from './flightdeck-parts.js';
 import { buildFlightDeck, flightDeckCamera } from './flightdeck.js';
 import { createCockpitExtension } from './flightdeck-systems.js';
+import { extMeta, createExtensions } from './ext/index.js';
 
 // Part 2: cockpit switches (masters, ENGINE MASTER/START, power levers, fuel selectors...) and the
 // representative EIS / CAS data for the G1000 come from this extension.
-const extensions = [];
+// Part 3: system extensions in ./ext (electrical, fuel, powerplant, gear, ice, environment) add the
+// Systems view schematics and feed the cockpit extension, which is computed after them.
 
 export default {
   meta,
@@ -25,6 +27,12 @@ export default {
   categories,
   controlPanel,
   walkaround,
+  schematics: {
+    systems: extMeta.schematics,
+    parts: extMeta.parts,
+    categories: extMeta.categories,
+    scenario: extMeta.scenario,
+  },
   flightDeck: {
     parts: fdParts,
     categories: fdCategories,
@@ -34,7 +42,8 @@ export default {
   build() {
     const { root, rig } = buildModel();
     // a fresh cockpit extension per build (its smoothed engine readings are per controller)
-    const systems = createSystems(rig, [...extensions, createCockpitExtension()]);
+    const cockpit = createCockpitExtension();
+    const systems = createSystems(rig, [...createExtensions(cockpit), cockpit]);
     return { root, systems };
   },
   camera: {

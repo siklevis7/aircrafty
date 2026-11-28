@@ -4,6 +4,12 @@
 // parking brake, alternate static / air and cabin heat. It also produces representative Engine
 // Indication System values and the G1000 CAS alert list for the displays.
 //
+// Part 3 adds the system extensions in ./ext (electrical, fuel, powerplant, gear, ice, environment).
+// They are computed before this one, so compute() takes bus power, fuel quantity, oil / coolant
+// overrides and extra CAS messages from their results (out.elec, out.fuel, out.powerplant and any
+// result with a `cas` array) when they are present, and falls back to its own simple model otherwise.
+// readings() exposes the smoothed engine values and the ECU test / starter timers to them.
+//
 // Values are representative of an AE300-powered DA42 NG in a typical configuration, simplified
 // and sped up for study. Use the approved AFM and the Garmin pilot's guide for real limits.
 import { clamp } from '../../core/geometry.js';
@@ -29,6 +35,7 @@ export function createCockpitExtension() {
 
   const ext = {
     id: 'cockpit',
+    readings: () => ({ eng, test, startT }),
     state: {
       'elec.master': true, // battery relay: G1000 displays and IAU 1 (study default: powered for the walk through)
       'elec.alt1': true, 'elec.alt2': true, // alternator switches
@@ -174,19 +181,23 @@ export function createCockpitExtension() {
       volts = toward(volts, !S['elec.master'] ? 25.2 : charging ? 28.0 : 24.6, 1.5, dt);
     },
 
-    compute(S) {
+    compute(S, out = {}, api = null) {
+      const E = out.elec, F = out.fuel, P = out.powerplant;
       const master = S['elec.master'];
-      const avionics = master && S['elec.avionics'];
-      const pfd = master || S['elec.essBus'];
-      const mfd = master && !S['elec.essBus'];
-      const qty = [22.6, 22.1]; // representative main tank contents (USG)
+      const avionics = E ? E.avionics : master && S['elec.avionics'];
+      const pfd = E ? E.pfd : master || S['elec.essBus'];
+      const mfd = E ? E.mfd : master && !S['elec.essBus'];
+      const qty = F ? F.qty : [22.6, 22.1]; // representative main tank contents (USG)
       const engines = [1, 2].map((n) => {
         const e = eng[n - 1];
         const run = S[`eng${n}`];
+        const o = P?.engines?.[n - 1] || {};
         return {
           run, feather: S[`feather${n}`], master: S[`engMaster${n}`], test: test[n - 1] > 0,
-          load: e.load, rpm: e.rpm, ff: e.ff, oilP: e.oilP, oilT: e.oilT, cool: e.cool, gbox: e.gbox, fuelT: e.fuelT,
-          qty: qty[n - 1], volts: master ? volts - (n === 2 ? 0.1 : 0) : 0, amps: e.amps,
+          load: e.load, rpm: e.rpm, ff: e.ff, oilP: o.oilP ?? e.oilP, oilT: e.oilT, cool: o.cool ?? e.cool, gbox: e.gbox, fuelT: e.fuelT,
+          qty: qty[n - 1],
+          volts: E ? E.busV[n - 1] : master ? volts - (n === 2 ? 0.1 : 0) : 0,
+          amps: E ? E.amps[n - 1] : e.amps,
         };
       });
       // G1000 crew alerting (CAS): a subset of typical DA42 NG messages, warnings first
@@ -194,7 +205,9 @@ export function createCockpitExtension() {
       if (pfd) {
         const anyDoor = S.canopy || S.rearDoor || S.noseBaggage;
         if (anyDoor) cas.push({ t: 'DOOR OPEN', lvl: 'warn' });
-        if (!S.onGround && S.flapLever === 'LDG' && S.gearLever !== 'DN') cas.push({ t: 'CHECK GEAR', lvl: 'warn' });
+        const gearNotDown = api ? api.gearPos > 0.0001 : S.gearLever !== 'DN';
+        const lowPower = S.power1 < 0.2 || S.power2 < 0.2;
+        if (!S.onGround && (S.flapLever === 'LDG' || lowPower) && gearNotDown) cas.push({ t: 'CHECK GEAR', lvl: 'warn' });
         for (const n of [1, 2]) {
           const e = engines[n - 1];
           if (e.master && e.oilP < 1.0) cas.push({ t: `${side(n)} OIL PRES`, lvl: 'warn' });
@@ -205,12 +218,18 @@ export function createCockpitExtension() {
             const phase = Math.floor((4 - test[n - 1]) * 1.2) % 2;
             cas.push({ t: `${side(n)} ECU ${phase ? 'B' : 'A'} FAIL`, lvl: 'caut' });
           }
-          if (master && (!e.run || !S[`elec.alt${n}`])) cas.push({ t: `${side(n)} ALTN FAIL`, lvl: 'caut' });
+          if (!E && master && (!e.run || !S[`elec.alt${n}`])) cas.push({ t: `${side(n)} ALTN FAIL`, lvl: 'caut' });
         }
-        if (master && !S.eng1 && !S.eng2) { cas.push({ t: 'L VOLTS LOW', lvl: 'caut' }); cas.push({ t: 'R VOLTS LOW', lvl: 'caut' }); }
+        if (!E && master && !S.eng1 && !S.eng2) { cas.push({ t: 'L VOLTS LOW', lvl: 'caut' }); cas.push({ t: 'R VOLTS LOW', lvl: 'caut' }); }
         if (!S.pitotHeat) cas.push({ t: 'PITOT HT OFF', lvl: 'caut' });
+        // messages from the system extensions (alternators, volts, fuel, ECUs, ice protection...)
+        for (const r of Object.values(out)) {
+          if (!Array.isArray(r?.cas)) continue;
+          for (const m of r.cas) if (!cas.some((x) => x.t === m.t)) cas.push(m);
+        }
+        cas.sort((a, b) => (a.lvl === 'warn' ? 0 : 1) - (b.lvl === 'warn' ? 0 : 1));
       }
-      return { master, avionics, pfd, mfd, stbyAtt: master || S['elec.emergency'], engines, cas, volts };
+      return { master, avionics, pfd, mfd, stbyAtt: E ? E.stby : master || S['elec.emergency'], engines, cas, volts: E ? E.busV[0] : volts };
     },
 
     ann(r) {

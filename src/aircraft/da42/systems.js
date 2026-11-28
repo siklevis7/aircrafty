@@ -4,7 +4,10 @@
 // (G1000 flight deck, schematics, failures, trainers) can plug in. Rates are sped up.
 //
 // Extensions (optional, same pattern as the 737): { id, state, set(key, value, api), update(dt, api),
-// compute(state, out, api), ann(result, state, out), cats(result, state, out) }.
+// compute(state, out, api), ann(result, state, out), cats(result, state, out), get(key, api) }.
+// get() may answer for virtual keys (return undefined to fall through). The gear/hydraulics extension
+// can block retraction with state['gear.retract'] = false and slows extension to a free fall while
+// state['gear.emerg'] is set.
 import * as THREE from 'three';
 import { DEG, clamp } from '../../core/geometry.js';
 
@@ -210,6 +213,11 @@ export function createSystems(rig, extensions = []) {
   }
 
   const get = (k) => {
+    for (const ext of extensions) {
+      if (!ext.get) continue;
+      const v = ext.get(k, api);
+      if (v !== undefined) return v;
+    }
     if (k === 'engines') return state.eng1 && state.eng2;
     if (k === 'doors') return anyDoor();
     return state[k];
@@ -292,11 +300,14 @@ export function createSystems(rig, extensions = []) {
 
     // gear: 0 = down & locked, 1 = up & locked (electro-hydraulic, sped up)
     if (state.gearLever === 'UP') {
-      cur.gear = approach(cur.gear, 1, 0.33, dt);
-      if (cur.gear >= 1) cur.noseDoor = approach(cur.noseDoor, 0, 1.6, dt);
+      // retraction needs hydraulic pressure; without it the gear stays where it is
+      if (state['gear.retract'] !== false) {
+        cur.gear = approach(cur.gear, 1, 0.33, dt);
+        if (cur.gear >= 1) cur.noseDoor = approach(cur.noseDoor, 0, 1.6, dt);
+      }
     } else {
       cur.noseDoor = approach(cur.noseDoor, 1, 2.2, dt);
-      cur.gear = approach(cur.gear, 0, 0.36, dt);
+      cur.gear = approach(cur.gear, 0, state['gear.emerg'] ? 0.22 : 0.36, dt); // emergency: free fall + springs
     }
     for (const g of rig.mainGear) hinge(g, g.side * cur.gear * 90 * DEG);
     hinge(rig.noseGear, cur.gear * 95 * DEG);
@@ -357,8 +368,9 @@ export function createSystems(rig, extensions = []) {
     const transit = cur.gear > 0.0001 && cur.gear < 0.9999;
     const disagree = (state.gearLever === 'UP' && cur.gear < 0.9999) || (state.gearLever === 'DN' && cur.gear > 0.0001);
     const green = cur.gear <= 0.0001 ? 'green' : 'off';
-    // gear warning: landing flaps selected with the gear not down (simplified; the real horn also uses power lever position)
-    const warn = !state.onGround && state.flapLever === 'LDG' && cur.gear > 0.0001;
+    // gear warning: gear not down with landing flaps selected or a power lever below about 20 %
+    const lowPower = (state.power1 ?? 1) < 0.2 || (state.power2 ?? 1) < 0.2;
+    const warn = !state.onGround && (state.flapLever === 'LDG' || lowPower) && cur.gear > 0.0001;
     const flapAt = (pos) => {
       const tgt = FLAP_DEG[pos];
       if (Math.abs(cur.flap - tgt) < 0.05) return pos === 'UP' ? 'green' : 'amber';
