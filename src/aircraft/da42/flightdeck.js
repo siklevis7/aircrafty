@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeCanvas, canvasTexture, paintPanel, drawLabel, rrect } from '../../core/panelcanvas.js';
 import { createControlKit, buildOutside } from '../b738/flightdeck-geometry.js';
-import { paintSet, cbPanelCanvas } from '../b738/flightdeck-textures.js';
+import { paintSet } from '../b738/flightdeck-textures.js';
 import { FLAP_POSITIONS } from './systems.js';
 import { VOTER_POSITIONS, FUEL_POSITIONS } from './flightdeck-systems.js';
 import * as D from './flightdeck-displays.js';
@@ -43,15 +43,22 @@ const LAYOUTS = {
     B('START\nL', { key: 'start1', ts: 0.2, bw: 1.0, bh: 0.9, name: 'START L', litFn: (S) => (S.c?.engines?.[0]?.run && S.c.engines[0].rpm < 850 ? '#e8e2c8' : null) }),
     B('START\nR', { key: 'start2', ts: 0.2, bw: 1.0, bh: 0.9, name: 'START R', litFn: (S) => (S.c?.engines?.[1]?.run && S.c.engines[1].rpm < 850 ? '#e8e2c8' : null) }),
   ]] },
-  ecu: { bg: PLATE, screws: false, rows: [[
-    T('VOTER L', { key: 'voter1', values: VOTER_POSITIONS, marks: ['AUTO', 'A', 'B'], scale: 0.9 }),
-    B('ECU\nTEST L', { key: 'ecuTest1', ts: 0.19, bw: 1.0, bh: 0.9, name: 'ECU TEST L', litFn: (S) => (S.c?.engines?.[0]?.test ? '#ffb000' : null) }),
-    B('ECU\nTEST R', { key: 'ecuTest2', ts: 0.19, bw: 1.0, bh: 0.9, name: 'ECU TEST R', litFn: (S) => (S.c?.engines?.[1]?.test ? '#ffb000' : null) }),
-    T('VOTER R', { key: 'voter2', values: VOTER_POSITIONS, marks: ['AUTO', 'A', 'B'], scale: 0.9 }),
-  ]] },
+  // ECU VOTER switches and TEST buttons: left column under the air vent
+  ecu: { bg: PLATE, screws: false, rows: [
+    [T('VOTER L', { key: 'voter1', values: VOTER_POSITIONS, marks: ['AUTO', 'A', 'B'], scale: 0.85 }), T('VOTER R', { key: 'voter2', values: VOTER_POSITIONS, marks: ['AUTO', 'A', 'B'], scale: 0.85 })],
+    [B('ECU\nTEST L', { key: 'ecuTest1', ts: 0.19, bw: 1.0, bh: 0.8, name: 'ECU TEST L', litFn: (S) => (S.c?.engines?.[0]?.test ? '#ffb000' : null) }),
+      B('ECU\nTEST R', { key: 'ecuTest2', ts: 0.19, bw: 1.0, bh: 0.8, name: 'ECU TEST R', litFn: (S) => (S.c?.engines?.[1]?.test ? '#ffb000' : null) })],
+  ] },
+  // GMA 1347 audio panel between the PFD and the MFD
+  audio: { bg: '#1f2124', screws: false, rows: [
+    ...[['COM1\nMIC', 'COM1'], ['COM2\nMIC', 'COM2'], ['COM3\nMIC', 'COM3'], ['PA', 'SPKR'], ['MKR\nMUTE', 'DME'], ['NAV1', 'ADF'], ['NAV2', 'AUX'], ['MAN\nSQ', 'PLAY'], ['PILOT', 'COPLT']]
+      .map((r, ri) => r.map((t) => B(t, { ts: 0.21, bw: 1.15, bh: 0.62, name: `${t.replace('\n', ' ')} key (audio panel) · study only`, lit: ri === 0 ? '#9fe6a8' : undefined }))),
+    [K('VOL', { style: 'round', scale: 0.62, name: 'Audio volume knob · study only' }), K('SQ', { style: 'round', scale: 0.62, name: 'Squelch knob · study only' })],
+    [B('DISPLAY\nBACKUP', { ts: 0.16, bw: 2.2, bh: 0.62, face: ['#cf2d22', '#96201a'], name: 'DISPLAY BACKUP button · reversionary mode (study only)' })],
+  ] },
   fuelPitot: { bg: PLATE, screws: false, rows: [[
-    T('FUEL PUMP\nL', { key: 'fuelPump1', marks: ONOFF }),
-    T('FUEL PUMP\nR', { key: 'fuelPump2', marks: ONOFF }),
+    B('FUEL PUMP\nL', { key: 'fuelPump1', toggle: true, face: ['#d9d7d0', '#b4b2ab'], ts: 0.15, bw: 1.15, bh: 1.0, litFn: (S) => (S.s('fuelPump1') ? '#f4efdc' : null) }),
+    B('FUEL PUMP\nR', { key: 'fuelPump2', toggle: true, face: ['#d9d7d0', '#b4b2ab'], ts: 0.15, bw: 1.15, bh: 1.0, litFn: (S) => (S.s('fuelPump2') ? '#f4efdc' : null) }),
   ]] },
   pitot: { bg: PLATE, screws: false, rows: [[T('PITOT\nHEAT', { key: 'pitotHeat', marks: ONOFF })]] },
   // LIGHTS: four white push-button switches (lit while ON)
@@ -72,10 +79,13 @@ const LAYOUTS = {
   elt: { bg: PLATE, screws: false, rows: [[
     T('ELT', { values: ['ARM', 'ON'], marks: ['ON', 'ARM'], scale: 0.85, name: 'ELT remote switch' }),
   ]] },
-  flaps: { bg: PLATE, screws: false, rowH: [1.1, 2.2], rows: [
-    [A('UP', 'green', { lit: (S) => S.a.flapUp.state !== 'off', ts: 0.24, aw: 1.1, ah: 0.5 }), A('APP', 'amber', { lit: (S) => S.a.flapApp.state !== 'off', ts: 0.24, aw: 1.1, ah: 0.5 }), A('LDG', 'amber', { lit: (S) => S.a.flapLdg.state !== 'off', ts: 0.24, aw: 1.1, ah: 0.5 })],
-    [T('FLAPS', { key: 'flapLever', values: FLAP_POSITIONS, marks: ['UP', 'APP', 'LDG'], scale: 1.0 })],
-  ] },
+  // flap selector lever with its UP / APP / LDG lights in one row (lower right, as on the NG)
+  flaps: { bg: PLATE, screws: false, rows: [[
+    T('FLAPS', { key: 'flapLever', values: FLAP_POSITIONS, marks: ['UP', 'APP', 'LDG'], scale: 0.95 }),
+    A('UP', 'green', { lit: (S) => S.a.flapUp.state !== 'off', ts: 0.22, aw: 0.8, ah: 0.45 }),
+    A('APP', 'amber', { lit: (S) => S.a.flapApp.state !== 'off', ts: 0.22, aw: 0.8, ah: 0.45 }),
+    A('LDG', 'amber', { lit: (S) => S.a.flapLdg.state !== 'off', ts: 0.22, aw: 0.8, ah: 0.45 }),
+  ]] },
 };
 
 // ---- builder -------------------------------------------------------------------------------------
@@ -472,8 +482,8 @@ export function buildFlightDeck(systems) {
     }
   }
   // eyeball air vents in the outboard corners of the panel
-  for (const [vx, vy] of [[-0.497, 0.035], [0.489, 0.075]]) {
-    const v = new THREE.Group(); v.position.set(vx, vy, 0.0); panel.add(v);
+  for (const [vx, vy] of [[-0.462, 0.062], [0.462, 0.075]]) {
+    const v = new THREE.Group(); v.position.set(vx, vy, 0.0); v.scale.setScalar(1.45); panel.add(v);
     const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 10, 32), mats.plastic); bezel.position.z = 0.004;
     const well = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 32, 1, true), mats.black); well.rotation.x = Math.PI / 2;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.026, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), mats.plastic);
@@ -484,7 +494,7 @@ export function buildFlightDeck(systems) {
     [bezel, well, ball, nozzle, slats, slats2].forEach((m) => { m.castShadow = true; v.add(noRay(m)); });
   }
   const GDU_W = D.GDU.w, GDU_H = D.GDU.h;
-  const PFD_X = -0.29, MFD_X = 0.06, GDU_Y = 0.0;
+  const PFD_X = -0.25, MFD_X = 0.11, GDU_Y = 0.0, AUDIO_X = -0.07;
   // GDU bezels with live controls
   function gdu(cx, side, isPfd) {
     // housing behind the bezel
@@ -580,38 +590,73 @@ export function buildFlightDeck(systems) {
   }
   // panel clock (local time)
   {
-    const CX = 0.135, CY = 0.158, CS = 0.056;
+    const CX = 0.15, CY = 0.158, CS = 0.056;
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(CS * 0.5, CS * 0.53, 0.014, 36), mats.chrome);
     ring.rotation.x = Math.PI / 2; ring.position.set(CX, CY, 0.003); ring.userData.partId = 'da42fd-clock'; panel.add(ring);
     zone(panel, 'da42fd-clock', CS, CS, CX, CY, D.drawClock, { z: 0.011, state: () => { const d = new Date(); return { h: d.getHours(), m: d.getMinutes() }; }, noGlow: true, flat: true, ppm: 5200 });
   }
 
   // switch plates
+  // top row
   zone(panel, 'da42fd-int-lights', 0.1, 0.072, -0.445, 0.16, LAYOUTS.intLights, { side: 'L' });
   zone(panel, 'da42fd-ext-lights', 0.17, 0.072, -0.3, 0.16, LAYOUTS.extLights, { side: 'L' });
   zone(panel, 'da42fd-emergency', 0.075, 0.072, -0.165, 0.16, LAYOUTS.emergency, { side: 'L' });
-  zone(panel, 'da42fd-elt', 0.06, 0.072, 0.205, 0.16, LAYOUTS.elt, { side: 'R' });
-  zone(panel, 'da42fd-flaps', 0.13, 0.13, 0.38, 0.125, LAYOUTS.flaps, { side: 'R' });
-  zone(panel, 'da42fd-fuel-pumps', 0.13, 0.08, 0.38, 0.015, LAYOUTS.fuelPitot, { side: 'R' });
-  zone(panel, 'da42fd-pitot-heat', 0.11, 0.085, 0.27 + 0.055 - 0.13, -0.16, LAYOUTS.pitot, { side: 'C' });
-  zone(panel, 'da42fd-elec-master', 0.22, 0.078, -0.41, -0.16, LAYOUTS.elec, { side: 'L' });
-  zone(panel, 'da42fd-engine-master', 0.17, 0.078, -0.21, -0.16, LAYOUTS.engine, { side: 'L' });
-  zone(panel, 'da42fd-ecu', 0.165, 0.078, 0.055, -0.16, LAYOUTS.ecu);
-  // circuit breaker panel (right side of the panel)
-  {
-    const w = 0.16, h = 0.135, cx = 0.43, cy = -0.12;
-    const { texture, points } = cbPanelCanvas(w, h, 3, 2600);
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.65, color: '#8a8f96' }));
+  zone(panel, 'da42fd-elt', 0.06, 0.072, 0.305, 0.16, LAYOUTS.elt, { side: 'R' });
+  // left column under the vent, audio panel between the displays, right column beside the vent
+  zone(panel, 'da42fd-ecu', 0.115, 0.1, -0.462, -0.062, LAYOUTS.ecu, { side: 'L' });
+  zone(panel, 'da42fd-audio', 0.052, GDU_H, AUDIO_X, GDU_Y, LAYOUTS.audio);
+  zone(panel, 'da42fd-pitot-heat', 0.085, 0.07, 0.325, 0.075, LAYOUTS.pitot, { side: 'R' });
+  // bottom row, left to right as on the reference panel
+  zone(panel, 'da42fd-elec-master', 0.2, 0.078, -0.42, -0.16, LAYOUTS.elec, { side: 'L' });
+  zone(panel, 'da42fd-engine-master', 0.15, 0.078, -0.235, -0.16, LAYOUTS.engine, { side: 'L' });
+  zone(panel, 'da42fd-fuel-pumps', 0.1, 0.078, 0.015, -0.16, LAYOUTS.fuelPitot);
+  zone(panel, 'da42fd-flaps', 0.16, 0.078, 0.165, -0.16, LAYOUTS.flaps, { side: 'R' });
+  // circuit breakers: dark plates with labelled bus groups and black push-pull breakers
+  const CB_NAMES = ['PFD', 'MFD', 'AHRS', 'ADC', 'COM 1', 'COM 2', 'NAV 1', 'NAV 2', 'GPS', 'XPDR', 'AUDIO', 'AP', 'ENG INST', 'FLAPS', 'GEAR', 'HYD', 'PITOT', 'DE-ICE',
+    'LDG LT', 'TAXI LT', 'POS LT', 'STROBE', 'INST LT', 'FLOOD', 'FUEL PMP', 'XFER', 'START', 'ANNUN', 'AV FAN', 'CABIN FAN', 'ECU A', 'ECU B'];
+  function cbPlate(cx, cy, w, h, groups) {
+    const PX = 2600;
+    const c = makeCanvas(w, h, PX); const ctx = c.getContext('2d'); const W = c.width, H = c.height;
+    ctx.fillStyle = PLATE; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, W - 4, H - 4);
+    const pts = []; let n = 0;
+    for (const g of groups) {
+      const gx0 = g.x0 * W, gx1 = g.x1 * W, gy = g.y0 * H;
+      const ty = gy + 0.007 * PX;
+      drawLabel(ctx, g.title, (gx0 + gx1) / 2, ty, 0.0075 * PX, '#f2f2ee');
+      const tw = ctx.measureText(g.title).width;
+      ctx.strokeStyle = 'rgba(242,242,238,0.8)'; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(gx0 + 6, ty); ctx.lineTo((gx0 + gx1) / 2 - tw / 2 - 8, ty); ctx.moveTo((gx0 + gx1) / 2 + tw / 2 + 8, ty); ctx.lineTo(gx1 - 6, ty); ctx.stroke();
+      const cols = Math.max(1, Math.floor((g.x1 - g.x0) * w / 0.021));
+      for (let r = 0; r < g.rows; r++) {
+        for (let i = 0; i < cols; i++) {
+          const x = gx0 + (i + 0.5) * ((gx1 - gx0) / cols), y = gy + 0.02 * PX + r * 0.026 * PX;
+          ctx.fillStyle = '#0d0e10'; ctx.beginPath(); ctx.arc(x, y, 0.0062 * PX, 0, Math.PI * 2); ctx.fill();
+          drawLabel(ctx, CB_NAMES[(n++ * 7) % CB_NAMES.length], x, y + 0.0105 * PX, 0.0042 * PX, '#d8d8d2');
+          pts.push([x / W, y / H]);
+        }
+      }
+    }
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: canvasTexture(c), roughness: 0.62 }));
     face.position.set(cx, cy, 0.004); face.userData.partId = 'da42fd-circuit-breakers'; face.userData.side = 'R'; panel.add(face);
-    const cap = new THREE.CylinderGeometry(0.0045, 0.0045, 0.01, 12); cap.rotateX(Math.PI / 2);
-    const caps = new THREE.InstancedMesh(cap, mats.plastic, points.length);
+    const cap = new THREE.CylinderGeometry(0.0046, 0.0048, 0.008, 14); cap.rotateX(Math.PI / 2);
+    const caps = new THREE.InstancedMesh(cap, mats.black, pts.length);
     const mm = new THREE.Matrix4();
-    points.forEach(([u, v], i) => { mm.makeTranslation(cx + (u - 0.5) * w, cy + (0.5 - v) * h, 0.009 + (i % 41 === 0 ? 0.004 : 0)); caps.setMatrixAt(i, mm); });
+    pts.forEach(([u, v], i) => { mm.makeTranslation(cx + (u - 0.5) * w, cy + (0.5 - v) * h, 0.008 + (i % 23 === 0 ? 0.003 : 0)); caps.setMatrixAt(i, mm); });
     noRay(caps); panel.add(caps);
   }
+  cbPlate(0.39, -0.045, 0.25, 0.13, [
+    { title: 'LH MAIN BUS', x0: 0, x1: 0.5, y0: 0.02, rows: 2 },
+    { title: 'RH MAIN BUS', x0: 0.5, x1: 1, y0: 0.02, rows: 2 },
+    { title: 'AVIONICS BUS', x0: 0, x1: 1, y0: 0.6, rows: 1 },
+  ]);
+  cbPlate(0.385, -0.16, 0.27, 0.066, [
+    { title: 'LH ENG ECU BUS', x0: 0, x1: 0.5, y0: 0.06, rows: 1 },
+    { title: 'RH ENG ECU BUS', x0: 0.5, x1: 1, y0: 0.06, rows: 1 },
+  ]);
 
   // gear control: lever with a wheel-shaped knob, three green + red unsafe lights
-  const GEAR_X = -0.07, GEAR_Y = -0.16;
+  const GEAR_X = -0.1, GEAR_Y = -0.16;
   zone(panel, 'da42fd-gear', 0.095, 0.078, GEAR_X, GEAR_Y, (ctx, W, H, st, glow) => {
     ctx.fillStyle = PLATE; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 3; ctx.strokeRect(1, 1, W - 2, H - 2);

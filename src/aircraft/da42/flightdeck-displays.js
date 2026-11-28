@@ -546,7 +546,7 @@ function drawEIS(ctx, W, H, s) {
 // ---------------------------------------------------------------------- GDU 1040 bezel
 // Positions in fractions of the bezel (x across, y down). Screen opening and controls.
 export const GDU = {
-  w: 0.34, h: 0.235,
+  w: 0.3, h: 0.2074, // GDU 1040 bezel, scaled with the panel so the audio panel fits between the displays
   screen: { x: 0.19, y: 0.06, w: 0.62, h: 0.672 },
   knobs: [
     { id: 'navVol', x: 0.095, y: 0.085, r: 0.024, label: 'NAV', small: true },

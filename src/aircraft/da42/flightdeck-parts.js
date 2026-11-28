@@ -93,6 +93,13 @@ export const fdParts = [
   },
   // ---------------------------------------------------------------- Autopilot
   {
+    id: 'da42fd-audio', category: 'da42fd-g1000', name: 'GMA 1347 Audio Panel', where: 'Between the PFD and the MFD',
+    what: 'The audio panel: it selects which radio each crew member transmits on and listens to, and the intercom.',
+    how: 'The MIC keys pick the transmitter (COM1, COM2...), the other keys add receivers to the audio (NAV, ADF, DME, marker beacons). The red DISPLAY BACKUP button puts the G1000 into reversionary mode, with the flight and engine data on one display.',
+    notes: ['Here the keys are for study only: they light briefly when pressed.', 'Reversionary mode and the audio panel functions are described in the Garmin pilot\'s guide and the AFM.'],
+    view: PANEL,
+  },
+  {
     id: 'da42fd-afcs', category: 'da42fd-afcs', name: 'GFC 700 Autopilot Keys', where: 'Left side of each display bezel',
     what: 'The Garmin GFC 700 is controlled from keys on the display bezel: AP, FD, HDG, ALT, NAV, VNV, APR, BC, VS, FLC and NOSE UP / NOSE DN.',
     how: 'AP engages the autopilot (and the flight director). Lateral modes: ROL by default, HDG follows the heading bug, NAV tracks the selected source, APR flies an approach, BC a back course. Vertical modes: PIT by default, ALT holds altitude, VS holds a vertical speed and FLC a speed, both set with NOSE UP / DN; the selected altitude is captured on the way. Active modes are green in the AFCS bar at the top of the PFD, armed modes white.',
@@ -161,7 +168,7 @@ export const fdParts = [
     view: PANEL,
   },
   {
-    id: 'da42fd-ecu', category: 'da42fd-engine', name: 'ECU VOTER Switches & ECU TEST', where: 'Lower panel, right of the gear lever',
+    id: 'da42fd-ecu', category: 'da42fd-engine', name: 'ECU VOTER Switches & ECU TEST', where: 'Left side of the panel, under the air vent',
     what: 'The FADEC of each AE300 has two engine control units. The VOTER switch normally stays in AUTO, so the FADEC picks the healthy ECU; the ECU TEST button runs the test of both units.',
     how: 'ECU test (run-up, engines at idle): press and hold the button. The FADEC switches from ECU A to ECU B and back while cycling the propeller, so RPM changes and the ECU caution messages come on briefly; the engine must keep running smoothly. VOTER positions ECU A / ECU B force one unit, which is only done in the procedures the AFM gives.',
     notes: ['A single ECU failure normally leaves the engine running on the other ECU, with a caution message.', 'Each engine\'s ECUs have a backup battery that keeps them running for a time if the alternator supply is lost.'],
@@ -207,7 +214,7 @@ export const fdParts = [
     view: PANEL,
   },
   {
-    id: 'da42fd-circuit-breakers', category: 'da42fd-electrical', name: 'Circuit Breakers', where: 'Right side of the instrument panel',
+    id: 'da42fd-circuit-breakers', category: 'da42fd-electrical', name: 'Circuit Breakers', where: 'Right side of the panel (main and avionics buses) and lower right (engine ECU buses)',
     what: 'Push-pull circuit breakers protecting the electrical loads, grouped by bus and system.',
     how: 'A breaker pops out when it trips. Resetting a tripped breaker in flight follows the AFM and your organisation\'s policy.',
     notes: ['The group titles drawn here are generic, not a map of the real panel.'],
@@ -223,7 +230,7 @@ export const fdParts = [
     view: CONSOLE,
   },
   {
-    id: 'da42fd-fuel-pumps', category: 'da42fd-fuel', name: 'Fuel Pump Switches', where: 'Right side of the panel, under the flap selector',
+    id: 'da42fd-fuel-pumps', category: 'da42fd-fuel', name: 'Fuel Pump Switches', where: 'Lower panel, right of the gear lever',
     what: 'Switch on the electric fuel pumps that back up the engine-driven high-pressure supply.',
     how: 'Used for take-off and landing and if fuel pressure is lost, per the checklist.',
     notes: ['Details of the fuel pump switching vary between DA42 versions: follow the AFM for your aircraft.'],
@@ -247,7 +254,7 @@ export const fdParts = [
     view: UNDER,
   },
   {
-    id: 'da42fd-flaps', category: 'da42fd-gearflaps', name: 'Flap Selector', where: 'Right side of the panel',
+    id: 'da42fd-flaps', category: 'da42fd-gearflaps', name: 'Flap Selector', where: 'Lower panel, right of the fuel pump buttons',
     what: 'A three-position flap switch with UP, APP and LDG position lights.',
     how: 'UP 0°, APP 20°, LDG 42° on the NG. The electric actuator runs to the selected position; the light flashes while the flaps move and stays on when they arrive. Respect VFE APP and VFE LDG.',
     notes: ['Take off with flaps UP or APP as the AFM specifies.', 'Here: click the upper half to move the switch up, the lower half to move it down.'],
@@ -304,7 +311,7 @@ export const fdParts = [
     view: UNDER,
   },
   {
-    id: 'da42fd-pitot-heat', category: 'da42fd-controls', name: 'Pitot Heat', where: 'Lower panel, right of the ECU switches',
+    id: 'da42fd-pitot-heat', category: 'da42fd-controls', name: 'Pitot Heat', where: 'Right side of the panel, beside the air vent',
     what: 'Heats the pitot-static probe to stop ice blocking it.',
     how: 'Switch ON in visible moisture and as the checklist requires. The G1000 shows PITOT HT OFF while it is off and a PITOT FAIL caution if the heater fails.',
     notes: [],

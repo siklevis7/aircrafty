@@ -36,7 +36,10 @@ export function makeMaterials() {
     // padded glareshield hood: soft black leatherette with a satin sheen
     hood: new THREE.MeshStandardMaterial({ color: '#ffffff', map: rep(leather.map, 10), normalMap: rep(leather.normal, 10), normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.55 }),
     // grey leather stick gaiters
-    gaiter: new THREE.MeshStandardMaterial({ color: '#626468', normalMap: rep(leather.normal, 3), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.7, side: THREE.DoubleSide }),
+    // control stick: grey moulded grip on a dark grey tube
+    gripGrey: new THREE.MeshStandardMaterial({ color: '#85888c', roughness: 0.45, metalness: 0.05 }),
+    stickTube: new THREE.MeshStandardMaterial({ color: '#45484c', roughness: 0.4, metalness: 0.4 }),
+    gaiter: new THREE.MeshStandardMaterial({ color: '#3e4044', normalMap: rep(leather.normal, 3), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.7, side: THREE.DoubleSide }),
     rubber: new THREE.MeshStandardMaterial({ color: '#ffffff', map: rubber.map, normalMap: rubber.normal, roughness: 0.9 }),
     black: new THREE.MeshStandardMaterial({ color: '#121315', roughness: 0.5 }),
     plastic: new THREE.MeshStandardMaterial({ color: '#1c1e21', roughness: 0.4 }),
@@ -263,22 +266,48 @@ export function buildRearBench(root, mats, partId) {
 }
 
 // ---- control sticks and pedals --------------------------------------------------------------------------
-/** Stick with a moulded grip: PTT (trigger), AP disconnect / trim interrupt (red), electric trim (hat). */
+/** Grip placard texture ("AP DISC / TRIM"), shared by both sticks. */
+let gripLabel = null;
+function gripPlacard() {
+  if (gripLabel) return gripLabel;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 112;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e9e8e2'; g.fillRect(0, 0, 128, 112);
+  g.strokeStyle = '#222'; g.lineWidth = 4; g.strokeRect(4, 4, 120, 104);
+  g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '700 30px "Barlow Condensed", sans-serif';
+  g.fillText('AP DISC', 64, 44); g.font = '600 24px "Barlow Condensed", sans-serif'; g.fillText('TRIM', 64, 78);
+  g.fillStyle = '#c62a20'; g.beginPath(); g.arc(64, 96, 6, 0, Math.PI * 2); g.fill();
+  gripLabel = new THREE.CanvasTexture(c); gripLabel.colorSpace = THREE.SRGBColorSpace;
+  return gripLabel;
+}
+/** Stick as on the NG: grey moulded grip with an angled head (black top with the trim rocker and the
+ *  red AP DISC / trim interrupt button), PTT trigger in front, on a grey tube in a tall leather gaiter. */
 export function buildStick(root, mats, z, partId) {
   const pivot = new THREE.Group(); pivot.position.set(0.24, 0.05, z); root.add(pivot);
   const P = (m) => { m.userData.partId = partId; m.userData.side = z < 0 ? 'L' : 'R'; return shadowy(m); };
-  // tall leather gaiter with soft folds, from the floor ring up to the stick
+  const out = z < 0 ? -1 : 1; // outboard side
+  // tall leather gaiter with soft folds, from the floor ring up the tube
   const prof = [];
-  for (let i = 0; i <= 24; i++) { const t = i / 24; prof.push(new THREE.Vector2(0.075 - 0.06 * Math.pow(t, 0.8) + Math.sin(t * Math.PI * 7) * 0.004 * (1 - t), t * 0.26)); }
-  const boot = shadowy(new THREE.Mesh(new THREE.LatheGeometry(prof, 28), mats.gaiter)); boot.position.set(0.24, 0.0, z); root.add(boot);
-  const ring = shadowy(new THREE.Mesh(new THREE.TorusGeometry(0.077, 0.008, 8, 32), mats.black)); ring.rotation.x = Math.PI / 2; ring.position.set(0.24, 0.006, z); root.add(ring);
-  const shaft = P(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.44, 12), mats.black)); shaft.position.set(-0.02, 0.22, 0); shaft.rotation.z = 0.09; pivot.add(shaft);
-  const grip = new THREE.Group(); grip.position.set(-0.04, 0.46, 0); grip.rotation.z = 0.12; pivot.add(grip);
-  const body = P(new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.09, 6, 14), mats.plastic)); body.scale.set(1.15, 1, 1); grip.add(body);
-  const top = P(new THREE.Mesh(new THREE.SphereGeometry(0.026, 16, 12), mats.plastic)); top.position.y = 0.065; top.scale.set(1.1, 0.8, 1); grip.add(top);
-  const hat = P(new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.01, 0.012), mats.metal)); hat.position.set(-0.008, 0.088, 0); grip.add(hat);
-  const apd = P(new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.01, 12), mats.red)); apd.rotation.z = Math.PI / 2; apd.position.set(-0.024, 0.05, z < 0 ? -0.012 : 0.012); grip.add(apd);
-  const ptt = P(new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.025, 0.012), mats.black)); ptt.position.set(0.024, 0.03, 0); grip.add(ptt);
+  for (let i = 0; i <= 30; i++) { const t = i / 30; prof.push(new THREE.Vector2(0.078 - 0.062 * Math.pow(t, 0.7) + Math.sin(t * Math.PI * 9) * 0.0045 * (1 - t * 0.7), t * 0.3)); }
+  const boot = shadowy(new THREE.Mesh(new THREE.LatheGeometry(prof, 32), mats.gaiter)); boot.position.set(0.24, 0.0, z); root.add(boot);
+  const ring = shadowy(new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.008, 8, 32), mats.black)); ring.rotation.x = Math.PI / 2; ring.position.set(0.24, 0.006, z); root.add(ring);
+  // tube
+  const tube = P(new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.42, 14), mats.stickTube)); tube.position.set(-0.018, 0.2, 0); tube.rotation.z = 0.09; pivot.add(tube);
+  const grip = new THREE.Group(); grip.position.set(-0.04, 0.45, 0); grip.rotation.z = 0.1; pivot.add(grip);
+  // neck and hand grip
+  const neck = P(new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.012, 0.035, 16), mats.gripGrey)); neck.position.y = -0.068; grip.add(neck);
+  const handle = P(new THREE.Mesh(new RoundedBoxGeometry(0.036, 0.1, 0.033, 4, 0.013), mats.gripGrey)); handle.position.y = 0.0; grip.add(handle);
+  // finger ridges on the front of the handle
+  for (let k = 0; k < 3; k++) { const r = P(new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.022, 4, 8), mats.gripGrey)); r.rotation.x = Math.PI / 2; r.position.set(0.017, -0.03 + k * 0.022, 0); grip.add(r); }
+  const ptt = P(new THREE.Mesh(new RoundedBoxGeometry(0.012, 0.022, 0.016, 2, 0.004), mats.black)); ptt.position.set(0.021, 0.035, 0); grip.add(ptt);
+  // angled head: grey block, black top plate with the trim rocker and the red button
+  const head = new THREE.Group(); head.position.set(0.004, 0.068, 0); head.rotation.z = -0.28; grip.add(head);
+  head.add(P(new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.042, 0.044, 4, 0.011), mats.gripGrey)));
+  const plate = P(new THREE.Mesh(new RoundedBoxGeometry(0.052, 0.009, 0.038, 3, 0.004), mats.black)); plate.position.y = 0.022; head.add(plate);
+  const rocker = P(new THREE.Mesh(new RoundedBoxGeometry(0.016, 0.008, 0.011, 2, 0.003), mats.plastic)); rocker.position.set(0.012, 0.029, 0); head.add(rocker);
+  const red = P(new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0066, 0.009, 16), mats.red)); red.position.set(-0.014, 0.029, out * 0.01); head.add(red);
+  const placard = P(new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.026), new THREE.MeshStandardMaterial({ map: gripPlacard(), roughness: 0.5 })));
+  placard.rotation.y = -Math.PI / 2; placard.position.set(-0.0305, 0.0, 0); head.add(placard);
   return { pivot };
 }
 /** Pedal pair with toe brakes on an adjustable carriage (moved fore/aft by a crank). */
