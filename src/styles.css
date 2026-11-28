@@ -143,6 +143,9 @@ body.sidebar-collapsed .app { grid-template-columns: 0 1fr; }
   background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%;
   background-size: 5px 5px; background-repeat: no-repeat;
 }
+/* the native dropdown list doesn't blend a translucent background: give it a solid one so the
+   options stay readable in both themes */
+.ac-select select option { background-color: var(--surface-solid); color: var(--ink); }
 .icon-btn {
   width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px;
   border: 1px solid transparent; background: none; color: var(--ink-2); font: 600 17px/1 var(--font-display);
