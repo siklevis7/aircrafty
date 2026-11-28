@@ -15,6 +15,7 @@ import { fdParts, fdCategories } from './flightdeck-parts.js';
 import { buildFlightDeck, flightDeckCamera } from './flightdeck.js';
 import { createCockpitExtension } from './flightdeck-systems.js';
 import { extMeta, createExtensions } from './ext/index.js';
+import { trainers } from './trainers/index.js';
 
 // Part 2: cockpit switches (masters, ENGINE MASTER/START, power levers, fuel selectors...) and the
 // representative EIS / CAS data for the G1000 come from this extension.
@@ -27,6 +28,8 @@ export default {
   categories,
   controlPanel,
   walkaround,
+  // Part 5: Training mode (normal checklists on the live aircraft)
+  trainers,
   schematics: {
     systems: extMeta.schematics,
     parts: extMeta.parts,

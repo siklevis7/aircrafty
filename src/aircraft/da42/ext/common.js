@@ -40,3 +40,5 @@ export const eff = (text, ok) => ({ text, state: ok ? 'ok' : 'lost' });
 export const note = (text) => ({ text, state: 'info' });
 /** in-flight cruise setup applied before a failure is injected */
 export const IN_FLIGHT = { onGround: false, engines: true, gearLever: 'UP', flapLever: 'UP' };
+/** last "things to know" line: where the summary comes from */
+export const ref = (name) => `Checklist: ${name}. Condensed for study from the DA42 NG checklist and AFM; your approved AFM and checklist always govern.`;

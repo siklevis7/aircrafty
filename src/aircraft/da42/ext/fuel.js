@@ -3,7 +3,7 @@
 // selectors, filters, the engine-driven high-pressure pump and common rail, and the return line
 // through the fuel cooler. Quantities burn down with the engine fuel flow, sped up. Simplified study
 // model: the architecture follows the published descriptions; flows and thresholds are representative.
-import { SIDES, side, sideName, fk, fmt1, mx, stopEngine, eff, note, IN_FLIGHT } from './common.js';
+import { SIDES, side, sideName, fk, fmt1, mx, stopEngine, eff, note, IN_FLIGHT, ref } from './common.js';
 
 const MAIN_USABLE = 25.0; // US gal per wing (standard tanks)
 const AUX_USABLE = 13.2; // US gal per nacelle (optional auxiliary tanks)
@@ -12,11 +12,13 @@ const SPEED = 20; // fuel burn speed-up
 const XFER_GPH = 30; // transfer pump flow (representative)
 const POSITIONS = ['ON', 'CROSSFEED', 'OFF'];
 
+const STARVE_S = 8; // seconds without fuel pressure before the engine stops (simplified; time to run the FUEL PRES actions)
+
 export const meta = {
   categories: [{ id: 'da42sys-fuel', label: 'Fuel' }],
   labels: {
     'fuel.lowL': ['L FUEL LOW', 'amber'], 'fuel.lowR': ['R FUEL LOW', 'amber'],
-    'fuel.pressL': ['L FUEL PRESS', 'amber'], 'fuel.pressR': ['R FUEL PRESS', 'amber'],
+    'fuel.pressL': ['L FUEL PRES', 'red'], 'fuel.pressR': ['R FUEL PRES', 'red'],
     'fuel.auxEL': ['L AUX FUEL E', 'amber'], 'fuel.auxER': ['R AUX FUEL E', 'amber'],
   },
   normal: {
@@ -119,7 +121,7 @@ export function create(ctx) {
         }
         // fuel starvation: no low-pressure supply for a moment and the engine stops
         starve[n - 1] = p.run && !p.press ? starve[n - 1] + dt : 0;
-        if (starve[n - 1] > 1.2) {
+        if (starve[n - 1] > STARVE_S) {
           starve[n - 1] = 0;
           const why = !p.src ? 'the fuel selector is OFF' : !p.avail ? `the ${p.src === n ? 'own' : 'opposite'} tank it draws from is empty` : 'no electric fuel pump is running (no ECU bus power, or the pump failed)';
           stopEngine(api, n, `${side(n)} engine stopped: fuel starvation, ${why}.`);
@@ -130,7 +132,7 @@ export function create(ctx) {
       const m = model(S);
       const cas = [];
       for (const n of SIDES) if (m.low[n - 1]) cas.push({ t: `${side(n)} FUEL LOW`, lvl: 'caut' });
-      for (const n of SIDES) if (m.per[n - 1].pressLow) cas.push({ t: `${side(n)} FUEL PRESS`, lvl: 'caut' });
+      for (const n of SIDES) if (m.per[n - 1].pressLow) cas.push({ t: `${side(n)} FUEL PRES`, lvl: 'warn' });
       for (const n of SIDES) if (m.per[n - 1].auxEmpty) cas.push({ t: `${side(n)} AUX FUEL E`, lvl: 'caut' });
       return { ...m, cas };
     },
@@ -179,7 +181,7 @@ function sideNodes(n) {
     { id: `qty${n}`, kind: 'box', label: 'CONTENTS', x: bx(135, 160), y: 532, w: 160, h: 34, part: 'da42sys-fuel-tanks', active: (c) => F(c).qty[n - 1] > 0.05,
       status: (c) => `${fmt1(F(c).qty[n - 1])} GAL` },
     { id: `aLow${n}`, kind: 'annun', label: `${S} FUEL LOW`, x: L ? 360 : 505, y: 24, w: 135, h: 26, part: 'da42sys-fuel-tanks', active: (c) => F(c).low[n - 1] && c.elec?.pfd },
-    { id: `aPr${n}`, kind: 'annun', label: `${S} FUEL PRESS`, x: L ? 360 : 505, y: 56, w: 135, h: 26, part: 'da42sys-fuel-pumps', active: (c) => P(c, n).pressLow && c.elec?.pfd },
+    { id: `aPr${n}`, kind: 'annun', label: `${S} FUEL PRES`, x: L ? 360 : 505, y: 56, w: 135, h: 26, part: 'da42sys-fuel-pumps', active: (c) => P(c, n).pressLow && c.elec?.pfd },
     { id: `aAux${n}`, kind: 'annun', label: `${S} AUX FUEL E`, x: L ? 360 : 505, y: 88, w: 135, h: 26, part: 'da42sys-fuel-aux', active: (c) => P(c, n).auxEmpty && c.elec?.pfd },
   ];
 }
@@ -249,7 +251,7 @@ meta.parts.push(
     what: 'Two electric low-pressure pumps per engine supply the engine-driven high-pressure pump. One normally runs whenever its ENGINE MASTER is on; the FUEL PUMP switch adds the second.',
     how: 'Both run for takeoff and landing, and after a fuel pressure problem, with the FUEL PUMP switch ON. They are powered from that engine\'s ECU bus, so they keep running even if the aircraft main buses fail.',
     notes: [
-      'In this model, a failed main pump (fail.fuelpump.l / .r) gives the FUEL PRESS caution until the FUEL PUMP switch is turned ON. With no pump running at all, the engine runs out of fuel within seconds.',
+      'In this model, a failed main pump (fail.fuelpump.l / .r) gives the red FUEL PRES warning until the FUEL PUMP switch is turned ON. With no pump running at all, the engine stops about 8 seconds later (simplified).',
       'Caution names are representative of the G1000 alerting; use the AFM list for your aircraft.',
     ],
     tryIt: [{ label: 'L FUEL PUMP', toggle: 'fuelPump1' }] },
@@ -279,26 +281,28 @@ meta.parts.push(
 const FP = (c, n) => c.fuel.per[n - 1];
 meta.failures = [
   {
-    id: 'da42-fuelpump-l', title: 'Left main fuel pump failure', system: 'da42-fuel', group: 'Fuel',
-    setup: { ...IN_FLIGHT, fuelPump1: true }, flags: ['fail.fuelpump.l'],
-    summary: 'The left engine\'s main electric fuel pump fails. The left FUEL PUMP switch is ON in this setup, so the auxiliary pump keeps fuel pressure and the engine keeps running.',
+    id: 'da42-fuelpump-l', title: 'Left fuel pressure loss (main pump failure)', system: 'da42-fuel', group: 'Fuel',
+    setup: { ...IN_FLIGHT }, flags: ['fail.fuelpump.l'],
+    summary: 'In cruise (fuel pumps OFF), the left main fuel pump fails. Fuel pressure drops and the red L FUEL PRES warning comes on. Here the engine stops about 8 seconds later unless you act.',
     effects: (c) => [
       eff('Left main fuel pump', FP(c, 1).mainPump),
-      eff('Left auxiliary fuel pump (FUEL PUMP switch)', FP(c, 1).auxPump),
+      eff('Left fuel pump (FUEL PUMP switch)', FP(c, 1).auxPump),
       eff('Left fuel pressure', FP(c, 1).press),
       eff('Left engine running', FP(c, 1).run),
-      note('Switch the left FUEL PUMP OFF on the schematic: with no pump left, the engine starves and stops within moments.'),
+      note('Switch the left FUEL PUMP ON on the schematic, quickly: pressure comes back and the warning goes out.'),
     ],
     know: [
-      'The fuel pumps need ECU bus power, so an electrical problem can show up as a fuel pressure problem.',
-      'L FUEL PRESS is the cue. The AFM gives the actions, including the use of the FUEL PUMP switch.',
-      'If the engine has stopped from fuel starvation, a restart needs fuel pressure back first, per the AFM restart procedure.',
+      'Check the fuel quantity and that the affected engine\'s fuel selector is ON, then switch that engine\'s FUEL PUMP ON.',
+      'If the warning remains: that FUEL PUMP OFF and its fuel selector to CROSSFEED.',
+      'If it still remains, be prepared for an engine failure.',
+      'The fuel pumps need ECU bus power, so an electrical problem can also show up as a fuel pressure problem.',
+      ref('L/R FUEL PRES (G1000 warning)'),
     ],
   },
   {
     id: 'da42-xfer-r', title: 'Right auxiliary fuel transfer failure', system: 'da42-fuel', group: 'Fuel',
     setup: { ...IN_FLIGHT, 'fuel.qty2': 15, 'fuel.xfer2': true }, flags: ['fail.xfer.r'],
-    summary: 'The right auxiliary fuel transfer pump fails. The fuel in the right auxiliary tank can no longer reach the main tank, so it is no longer usable.',
+    summary: 'The right auxiliary fuel transfer (AUX PUMP) fails. The fuel in the right auxiliary tank can no longer reach the main tank, so it is no longer usable.',
     effects: (c) => [
       eff('Right transfer pump running', FP(c, 2).xferOn),
       eff('Fuel moving into the right main tank', FP(c, 2).xfer),
@@ -306,9 +310,11 @@ meta.failures = [
       eff('Right engine fed (from its main tank)', FP(c, 2).flow),
     ],
     know: [
-      'The engines never feed from the auxiliary tanks directly: the fuel has to be transferred into the main tank first.',
-      'Recalculate the usable fuel without the stranded auxiliary fuel, and plan the rest of the flight per the AFM.',
-      'Crossfeed can balance the main tanks if one side runs lower.',
+      'Both AUX PUMPS OFF, check the fuel pumps OFF and check the fuel quantities.',
+      'Use crossfeed to keep the main tanks within about 1 US gal of each other, then switch the remaining AUX PUMP back ON and keep balancing with crossfeed.',
+      'Amend the flight plan for the reduced amount of usable fuel.',
+      'The engines never feed from the auxiliary tanks directly: their fuel must be transferred into the main tanks first.',
+      ref('L/R auxiliary fuel transfer fail (abnormal)'),
     ],
   },
 ];

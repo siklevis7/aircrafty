@@ -58,6 +58,14 @@ export function createCockpitExtension() {
 
     set(key, value, api) {
       const S = api.state;
+      // the NG has one start key: turned to START it cranks the engine whose ENGINE MASTER is ON
+      // (and that isn't running yet). Normal sequence: left engine first, then the right.
+      if (key === 'startKey') {
+        if (!value) return ok;
+        const n = [1, 2].find((i) => S[`engMaster${i}`] && !S[`eng${i}`]);
+        if (!n) return { ok: false, message: S.eng1 && S.eng2 ? 'Both engines are already running.' : 'Switch the ENGINE MASTER of the engine to start ON first (normal sequence: left engine first).' };
+        return api.set(`start${n}`, true);
+      }
       const m = /^(engMaster|start|ecuTest|fuelSel|power|voter)([12])$/.exec(key);
       if (m) {
         const [, k, ns] = m;

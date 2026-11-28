@@ -3,7 +3,7 @@
 // backup batteries, the emergency battery and external power. Simplified study model: which source
 // powers which bus follows the published descriptions; voltages, loads and battery capacities are
 // representative and the battery runs down much faster than in reality.
-import { SIDES, side, fk, clamp01, fmt1, pct, eff, note, IN_FLIGHT } from './common.js';
+import { SIDES, side, fk, clamp01, fmt1, pct, eff, note, IN_FLIGHT, ref } from './common.js';
 
 const SPEED = 20; // battery drain / charge speed-up
 const BAT_AH = 13.6; // main battery (typical NG installation)
@@ -300,17 +300,19 @@ meta.failures = [
       eff('Right main bus', c.elec.mainPow[1]),
       eff('Battery not discharging', !c.elec.discharging),
       eff(`Left ECU bus (from ${c.elec.ecuSrc[0] || 'nothing'})`, c.elec.ecuBus[0]),
+      note('Switch ALT L OFF on the schematic, as the checklist asks: the caution logic follows the switch.'),
     ],
     know: [
-      'One alternator can carry the normal load, so what is lost here is redundancy.',
-      'Watch the load on the remaining alternator and follow the AFM for an alternator failure (it may ask you to reduce loads).',
-      'Each engine\'s ECU bus is fed first from its own alternator, then from the main bus, then from its backup battery.',
+      'In icing conditions, leave the icing area as soon as practicable.',
+      'Alternator on the affected side OFF, monitor the bus voltage, and reduce the electrical load.',
+      'If the other alternator fails too, continue with the both-alternators-failed procedure.',
+      ref('L/R ALTN FAIL (abnormal)'),
     ],
   },
   {
     id: 'da42-alt-dual', title: 'Both alternators fail (battery only)', system: 'da42-elec', group: 'Electrical',
     setup: { ...IN_FLIGHT }, flags: ['fail.alt.l', 'fail.alt.r'],
-    summary: 'Both alternators fail. L and R ALTN FAIL. Everything now runs from the main battery, which discharges (sped up here); L and R VOLTS LOW follow as the voltage drops.',
+    summary: 'Both alternators fail. L and R ALTN FAIL. Everything now runs from the battery, which discharges (sped up here); L and R VOLTS LOW follow as the voltage drops.',
     effects: (c) => [
       eff('Left alternator', c.elec.altGen[0]),
       eff('Right alternator', c.elec.altGen[1]),
@@ -319,12 +321,13 @@ meta.failures = [
       eff('Main buses above 20 V (G1000, most loads)', c.elec.mainPow[0] && c.elec.mainPow[1]),
       eff('Essential bus (PFD, AHRS, ADC, COM 1)', c.elec.ess),
       eff(`ECU buses (L ${c.elec.ecuSrc[0] || 'none'} · R ${c.elec.ecuSrc[1] || 'none'})`, c.elec.ecuBus[0] && c.elec.ecuBus[1]),
-      note('Try the ESS BUS switch on the schematic: it sheds non-essential loads (MFD...) and feeds the essential bus straight from the battery.'),
+      note('Shed the load on the schematic: AVIONIC MASTER OFF, both ALT switches OFF, lights and pitot heat OFF.'),
     ],
     know: [
-      'The battery only lasts a limited time. The AFM procedure sheds loads (ESS BUS switch, unneeded equipment) to stretch it, and calls for landing as soon as practical.',
-      'The engines don\'t depend on the main battery alone: their ECU buses fall back to the ECU backup batteries.',
-      'The emergency battery powers the standby attitude indicator and flood light if everything else goes.',
+      'Reduce all electrical equipment to a minimum: avionic master OFF, both alternators OFF, transponder to STBY, pitot and stall heat OFF, all lights OFF.',
+      'Gear DOWN, and once it is down and locked pull the manual gear extension handle.',
+      'Expect the battery to last about 30 minutes, and expect the engines to stop after that (the AE300 needs electrical power): land as soon as possible.',
+      ref('Both alternators failed (abnormal)'),
     ],
   },
 ];

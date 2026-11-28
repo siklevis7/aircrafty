@@ -156,15 +156,16 @@ export const fdParts = [
   },
   // ---------------------------------------------------------------- Engine
   {
-    id: 'da42fd-engine-master', category: 'da42fd-engine', name: 'ENGINE MASTER & START', where: 'Lower panel, left of the gear lever',
-    what: 'Each engine has an ENGINE MASTER switch that powers its FADEC (ECU A and B), and its own start control.',
-    how: 'ENGINE MASTER ON: the ECUs power up and run a self-check, and the glow indication shows until the engine is ready to start. START cranks the engine until it fires. ENGINE MASTER OFF stops the engine; in flight the propeller then feathers by itself as long as it is turning fast enough.',
+    id: 'da42fd-engine-master', category: 'da42fd-engine', name: 'ENGINE MASTER Switches & Start Key', where: 'Lower panel, left of the gear lever',
+    what: 'Each engine has an ENGINE MASTER switch that powers its FADEC (ECU A and B). One start key serves both engines.',
+    how: 'Start sequence (checklist): propeller area clear, ENGINE MASTER ON, check annunciations and engine instruments, wait for the glow indication to go out, then turn the start key to START. Oil pressure must leave the red range within 3 seconds. Then start the right engine the same way. The left engine is started first.',
     notes: [
-      'Normal shutdown is with the ENGINE MASTER after the cool-down period in the AFM, never with the fuel selector.',
-      'With an ENGINE MASTER on and the engine stopped, the battery is being drained: don\'t leave it like that.',
-      'Starter time limits and the restart procedure in flight are in the AFM.',
+      'Here the start key starts whichever engine has its ENGINE MASTER ON and isn\'t running yet.',
+      'Normal shutdown is with the ENGINE MASTER after the cool-down in the parking checklist (power at most 10 % for 1 minute), never with the fuel selector.',
+      'The start key is pulled out during the preflight, inserted before start and removed after the parking check.',
+      'Starter limits and the restart procedure in flight are in the AFM and the emergency checklist.',
     ],
-    tryIt: [{ label: 'L master ON', set: { engMaster1: true } }, { label: 'Start L', set: { start1: true } }, { label: 'L master OFF', set: { engMaster1: false } }],
+    tryIt: [{ label: 'L master ON', set: { engMaster1: true } }, { label: 'Start key', set: { startKey: true } }, { label: 'L master OFF', set: { engMaster1: false } }],
     view: PANEL,
   },
   {

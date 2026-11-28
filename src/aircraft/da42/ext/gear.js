@@ -4,7 +4,7 @@
 // pressure so the gear free-falls) and the hydraulic toe brakes with the parking brake valve.
 // Simplified study model: logic follows the published descriptions; pressures are shown as a
 // percentage of normal and the pump cycles faster than in reality.
-import { clamp01, pct, eff, note, IN_FLIGHT } from './common.js';
+import { clamp01, pct, eff, note, IN_FLIGHT, ref } from './common.js';
 
 const CUT_IN = 0.75; // pressure switch: pump starts below this fraction of normal pressure
 const CUT_OUT = 1.0;
@@ -197,7 +197,7 @@ meta.failures = [
   {
     id: 'da42-hyd-takeoff', title: 'Hydraulic pump failure after takeoff (gear won\'t retract)', system: 'da42-gear', group: 'Landing Gear',
     setup: { ...IN_FLIGHT, gearLever: 'DN' }, flags: ['fail.hyd.pump'],
-    summary: 'Just after takeoff the electric hydraulic pump fails with the gear still down. Without the pump the gear can\'t be retracted, but it stays safely down and locked.',
+    summary: 'Just after takeoff the electric hydraulic pump fails with the gear still down. Without the pump the gear can\'t be retracted, but it stays down and locked.',
     effects: (c) => [
       eff('Hydraulic pump available', c.hydgear.pumpAvail),
       eff('Gear can be retracted', c.hydgear.retractOK),
@@ -205,26 +205,29 @@ meta.failures = [
       note('Select gear UP on the scenario bar: nothing moves, and GEAR UNSAFE shows the lever disagreement.'),
     ],
     know: [
-      'The gear is retracted and held up by hydraulic pressure from one electric pump; it extends by gravity and springs.',
-      'Flying with the gear down costs climb performance, which matters most on one engine. Plan per the AFM.',
-      'Leave the lever DOWN to match the gear and avoid nuisance warnings.',
+      'Hydraulic pump failure (or a pump that runs continuously): check the gear indication lights and prepare for a manual gear extension.',
+      'If GEAR UNSAFE stays on for more than 20 seconds: at most 152 KIAS (110 KIAS in cold temperatures) and recycle the gear selector. If retraction still fails, consider continuing with the gear down.',
+      'Flying with the gear down costs climb performance, which matters most on one engine.',
+      ref('Hydraulic pump failure (abnormal) and landing gear unsafe warning'),
     ],
   },
   {
-    id: 'da42-hyd-cruise', title: 'Hydraulic pump failure in cruise (emergency extension)', system: 'da42-gear', group: 'Landing Gear',
+    id: 'da42-hyd-cruise', title: 'Hydraulic pump failure in cruise (manual extension)', system: 'da42-gear', group: 'Landing Gear',
     setup: { ...IN_FLIGHT }, flags: ['fail.hyd.pump'],
-    summary: 'In cruise the hydraulic pump fails with the gear up. The accumulator still holds the gear up for now. For landing, extend it: normally with the lever, or with the emergency handle.',
+    summary: 'In cruise the hydraulic pump fails with the gear up. Pressure still holds the gear up for now. For landing, extend it with the manual extension handle.',
     effects: (c) => [
       eff('Hydraulic pump available', c.hydgear.pumpAvail),
       eff(`Gear ${c.hydgear.state}`, c.hydgear.up || c.hydgear.down),
       eff('Three green', c.hydgear.green),
-      eff('Emergency extension handle pulled', c.hydgear.emerg),
+      eff('Manual extension handle pulled', c.hydgear.emerg),
       note('Pull the emergency gear handle on the schematic and watch the gear free-fall into the downlocks.'),
     ],
     know: [
-      'Gear extension doesn\'t need the pump: gravity and springs bring the legs down once the pressure is released.',
-      'The emergency extension procedure (lever DOWN, handle pulled, check three green) is in the AFM.',
-      'Once the emergency handle is pulled the gear can\'t be retracted again in flight.',
+      'Manual extension: at most 152 KIAS, test the gear indicator lights, check the electric master ON, the bus voltage and the circuit breaker.',
+      'Gear selector DOWN, then pull the manual extension handle.',
+      'If necessary slow to 110 KIAS or less and apply moderate yaw to help a leg lock, then check three greens.',
+      'Once the handle is pulled the gear stays down: it can\'t be retracted again in flight.',
+      ref('Manual extension of landing gear (emergency)'),
     ],
   },
 ];

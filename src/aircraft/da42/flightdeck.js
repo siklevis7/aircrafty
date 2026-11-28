@@ -40,8 +40,8 @@ const LAYOUTS = {
   engine: { bg: PLATE, screws: false, rows: [[
     T('ENGINE\nMASTER L', { key: 'engMaster1', marks: ONOFF, scale: 0.9 }),
     T('ENGINE\nMASTER R', { key: 'engMaster2', marks: ONOFF, scale: 0.9 }),
-    B('START\nL', { key: 'start1', ts: 0.2, bw: 1.0, bh: 0.9, name: 'START L', litFn: (S) => (S.c?.engines?.[0]?.run && S.c.engines[0].rpm < 850 ? '#e8e2c8' : null) }),
-    B('START\nR', { key: 'start2', ts: 0.2, bw: 1.0, bh: 0.9, name: 'START R', litFn: (S) => (S.c?.engines?.[1]?.run && S.c.engines[1].rpm < 850 ? '#e8e2c8' : null) }),
+    // start key (OFF / ON / START): starts the engine whose ENGINE MASTER is ON
+    K('START KEY', { key: 'startKey', values: [false, true], marks: ['ON', 'START'], sweep: 1.4, scale: 0.95, name: 'Start key (turn to START)' }),
   ]] },
   // ECU VOTER switches and TEST buttons: left column under the air vent
   ecu: { bg: PLATE, screws: false, rows: [

@@ -78,7 +78,7 @@ export const parts = [
     what: 'Increase lift and drag for slower approach and landing speeds and a steeper approach path.',
     how: 'The flaps are electrically actuated by one motor and selected with a three-position switch: UP (0°), APP (20°) and LDG (42°). Position lights show the selected setting and flash while the flaps move. The segments on the stub wing and the outer wing are linked and move together.',
     notes: [
-      'Typical NG limits: VFE APP about 137 KIAS, VFE LDG about 111 KIAS. Use the values in your AFM.',
+      'DA42 NG limits (AFM): VFE APP 133 KIAS, VFE LDG 113 KIAS.',
       'Takeoff is normally with flaps UP or APP, per the AFM.',
       'Selecting LDG flaps with the gear not down sounds the gear warning.',
     ],
@@ -102,7 +102,7 @@ export const parts = [
     notes: [
       'Three green lights show down-and-locked. A red light shows gear in transit or not agreeing with the selector.',
       'Emergency extension: pulling the emergency gear handle releases hydraulic pressure so the gear falls and locks under gravity and spring force. Follow the AFM procedure.',
-      'Typical NG limits: VLO extension 188 KIAS, VLO retraction 152 KIAS, VLE 188 KIAS. Use your AFM values.',
+      'DA42 NG limits (AFM): VLO extension 188 KIAS, VLO retraction 152 KIAS, VLE 188 KIAS. Use your AFM values.',
       'Main tyres: 15×6.0-6.',
     ],
     tryIt: [{ label: 'Take off & retract', set: { onGround: false, gearLever: 'UP' } }, { label: 'Extend', set: { gearLever: 'DN' } }, { label: 'Land', set: { gearLever: 'DN', onGround: true } }],

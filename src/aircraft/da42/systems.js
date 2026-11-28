@@ -158,8 +158,8 @@ export function createSystems(rig, extensions = []) {
         if (!v) return deny('Flap positions are UP, APP and LDG.');
         if (!state.onGround && v !== 'UP' && v !== state.flapLever) {
           info(v === 'APP'
-            ? 'Flaps APP (20°): check you are at or below VFE APP, about 137 KIAS on the NG (see your AFM).'
-            : 'Flaps LDG (42°): check you are at or below VFE LDG, about 111 KIAS on the NG (see your AFM).');
+            ? 'Flaps APP (20°): check you are at or below VFE APP, 133 KIAS on the NG (AFM).'
+            : 'Flaps LDG (42°): check you are at or below VFE LDG, 113 KIAS on the NG (AFM).');
         }
         state.flapLever = v;
         break;

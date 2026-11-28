@@ -4,7 +4,7 @@
 // plus the electric pitot heat and the ice inspection light. Simplified study model: the architecture
 // follows the published descriptions; flows, endurance and accretion rates are representative and
 // sped up. Use the approved AFM / supplement for the real procedures and limits.
-import { clamp01, fmt1, eff, note, IN_FLIGHT } from './common.js';
+import { clamp01, fmt1, eff, note, IN_FLIGHT, ref } from './common.js';
 
 const TANK = 30; // litres of usable fluid (representative)
 const FLOW = { NORM: 12, HIGH: 24 }; // litres per hour (about 2.5 h / 1.25 h endurance on a full tank)
@@ -16,7 +16,7 @@ const MODES = ['OFF', 'NORM', 'HIGH'];
 export const meta = {
   categories: [{ id: 'da42sys-ice', label: 'Ice Protection' }],
   labels: {
-    'ice.lvlLo': ['DEICE LVL LO', 'amber'], 'ice.presLo': ['DEICE PRES LO', 'amber'],
+    'ice.lvlLo': ['DEICE LVL LO', 'amber'], 'ice.presLo': ['DEIC PRES LO', 'amber'],
     'ice.pitotFail': ['PITOT FAIL', 'amber'], 'ice.on': ['TKS ON', 'green'],
   },
   normal: {
@@ -99,7 +99,7 @@ export function create(ctx) {
       const m = model(S);
       const cas = [];
       if (m.lvlLo) cas.push({ t: 'DEICE LVL LO', lvl: 'caut' });
-      if (m.presLo) cas.push({ t: 'DEICE PRES LO', lvl: 'caut' });
+      if (m.presLo) cas.push({ t: 'DEIC PRES LO', lvl: 'caut' });
       if (m.pitotFail) cas.push({ t: 'PITOT FAIL', lvl: 'caut' });
       return { ...m, cas };
     },
@@ -140,7 +140,7 @@ meta.schematics.push({
     { id: 'accr', kind: 'box', label: 'AIRFRAME ICE', x: 40, y: 520, w: 300, h: 46, part: 'da42sys-ice-panels', active: (c) => I(c).accr >= 0.05, status: (c) => I(c).iceText },
     { id: 'cond', kind: 'box', label: 'CONDITIONS', x: 370, y: 520, w: 220, h: 46, part: 'da42sys-ice-panels', active: (c) => I(c).cond, control: { key: 'ice.cond', type: 'toggle', on: 'IN ICING', off: 'CLEAR' } },
     { id: 'aLvl', kind: 'annun', label: 'DEICE LVL LO', x: 40, y: 590, w: 200, h: 30, part: 'da42sys-ice-tank', active: (c) => I(c).lvlLo },
-    { id: 'aPres', kind: 'annun', label: 'DEICE PRES LO', x: 270, y: 590, w: 200, h: 30, part: 'da42sys-ice-pumps', active: (c) => I(c).presLo },
+    { id: 'aPres', kind: 'annun', label: 'DEIC PRES LO', x: 270, y: 590, w: 200, h: 30, part: 'da42sys-ice-pumps', active: (c) => I(c).presLo },
     { id: 'aPitot', kind: 'annun', label: 'PITOT FAIL', x: 500, y: 590, w: 200, h: 30, part: 'da42sys-ice-pitot', active: (c) => I(c).pitotFail },
   ],
   lines: [
@@ -167,7 +167,7 @@ meta.parts.push(
     ] },
   { id: 'da42sys-ice-pumps', category: 'da42sys-ice', name: 'Metering Pumps & Mode Switch', where: 'Fuselage · switches on the instrument panel',
     what: 'Two electric metering pumps (main and alternate) that deliver fluid at a set rate, selected with the mode and pump switches.',
-    how: 'NORM delivers the basic rate for normal icing; HIGH doubles it for heavier icing or to clear ice that has formed. If the main pump fails (DEICE PRES LO), select the alternate pump.',
+    how: 'NORM delivers the basic rate for normal icing; HIGH doubles it for heavier icing or to clear ice that has formed. If the pressure drops (DEIC PRES LO), select HIGH, then the other pump (here the MAIN / ALTN switch), as the checklist describes.',
     notes: ['Both pumps run from the left main bus in this model.', 'Turn the system on before entering icing conditions so the panels are already wet.'] },
   { id: 'da42sys-ice-panels', category: 'da42sys-ice', name: 'Porous Panels & Propeller Slingers', where: 'Leading edges of the wings, horizontal and vertical stabilizers · propeller hubs',
     what: 'Titanium panels with laser-drilled holes that weep fluid over the leading edges, and slinger rings that spread fluid along the propeller blades.',
@@ -190,35 +190,38 @@ meta.parts.push(
 // ------------------------------------------------------------------ failures (Failures mode)
 meta.failures = [
   {
-    id: 'da42-tks-main', title: 'TKS main metering pump failure', system: 'da42-ice', group: 'Ice Protection',
+    id: 'da42-tks-main', title: 'De-ice pressure low (TKS pump failure)', system: 'da42-ice', group: 'Ice Protection',
     setup: { ...IN_FLIGHT, 'ice.mode': 'NORM', 'ice.cond': true }, flags: ['fail.tks.main'],
-    summary: 'In icing with TKS on, the main metering pump fails. Fluid stops, pressure decays and DEICE PRES LO comes on. The alternate pump (ALTN) restores the flow.',
+    summary: 'In icing with TKS on, the selected metering pump fails. Fluid stops, pressure decays and DEIC PRES LO comes on. Selecting the other pump restores the flow.',
     effects: (c) => [
-      eff('Main metering pump', c.ice.pumpOK && !c.ice.altn),
+      eff('Selected metering pump', c.ice.pumpOK),
       eff('Fluid flowing to the panels', c.ice.pumping),
       eff(`Proportioning unit pressure ${Math.round(c.ice.press * 100)} %`, c.ice.press >= 0.5),
       eff(`Airframe ice: ${c.ice.iceText}`, c.ice.accr < 0.3),
-      note('Set the TKS pump switch to ALTN on the schematic: flow and pressure come back.'),
+      note('Set the TKS mode to HIGH, then the pump switch to ALTN on the schematic: flow and pressure come back.'),
     ],
     know: [
-      'The TKS system has a main and an alternate metering pump; the switch picks which one runs.',
-      'Without fluid the panels stop protecting the wings, tail and propellers, so ice can build.',
-      'The TKS supplement to the AFM gives the actions, including leaving icing conditions if protection can\'t be restored.',
+      'DEIC PRES LO: switch the de-ice system to HIGH.',
+      'If it stays on, select the other pump (PUMP 1 / PUMP 2; this model shows it as MAIN / ALTN), priming it with the windshield pump if necessary. Still on: use the ALTERNATE switch.',
+      'Still on after that: ice protection failure. Fly 118 to 156 KIAS until final, flaps no further than APP, at least 90 / 93 KIAS on the approach with residual ice, and allow 20 % more than the flaps LDG landing distance.',
+      'If the light goes out, continue while monitoring the system and the fluid level.',
+      ref('DEIC PRES LO (abnormal) and ice protection failure'),
     ],
   },
   {
     id: 'da42-pitot-heat', title: 'Pitot heat failure', system: 'da42-ice', group: 'Ice Protection',
     setup: { ...IN_FLIGHT }, flags: ['fail.pitotHeat'],
-    summary: 'The pitot heater fails with PITOT HEAT on. PITOT FAIL caution. In visible moisture near or below freezing, the probe can ice and the airspeed become unreliable.',
+    summary: 'The pitot heater fails with PITOT HEAT on. PITOT FAIL caution. In icing conditions the probe can ice and the airspeed become unreliable.',
     effects: (c) => [
       eff('Pitot probe heated', c.ice.pitotOn),
       eff('PITOT HEAT switch ON', !!c.s.pitotHeat),
-      note('An iced pitot gives wrong airspeed. Compare with the attitude, power and GPS ground speed.'),
+      note('An iced pitot gives wrong airspeed. Compare with attitude, power and GPS ground speed.'),
     ],
     know: [
-      'Avoid visible moisture near freezing without pitot heat, per the AFM.',
-      'If the airspeed becomes unreliable, fly attitude and power and follow the AFM procedure.',
-      'A blocked static source is handled differently: the alternate static valve (Environment & Air) gives the instruments another static source.',
+      'Check PITOT HEAT is ON if you are in icing conditions.',
+      'Expect to lose the airspeed indication, and (with the stall warning heater) the aural stall warning.',
+      'Leave the area with icing conditions, following the unintentional flight into icing procedure.',
+      ref('PITOT FAIL / PITOT HT OFF (abnormal)'),
     ],
   },
   {
@@ -230,12 +233,14 @@ meta.failures = [
       eff('TKS fluid flowing', c.ice.pumping),
       eff('Intake filters clear', !c.env.filterIce[0] && !c.env.filterIce[1]),
       eff('Pitot heated', c.ice.pitotOn),
-      note('Turn TKS to NORM or HIGH on the schematic and watch the ice clear; the Environment & Air schematic shows the intake filters and alternate air.'),
+      note('Turn TKS to HIGH on the schematic and watch the ice clear; the Environment & Air schematic shows the intake filters and alternate air.'),
     ],
     know: [
-      'Turn TKS on before entering known or forecast icing, not after ice has built: fluid takes a while to cover the panels.',
-      'The engines have alternate air in case the intake filters ice up. When and how to use it is in the AFM.',
-      'Flight into known icing is allowed only with the certified TKS installation and per its AFM supplement. Otherwise, leave icing conditions.',
+      'Leave the icing area.',
+      'With TKS fitted: de-ice system HIGH (and MAX), pitot heat ON, cabin heat and defrost ON, alternate air OPEN, windshield de-ice as needed.',
+      'Speeds in ice: stall speeds rise by about 4 to 6 KIAS, the blue line becomes 88 KIAS (90 above 1900 kg), and the operating speed in ice is 118 to 156 KIAS. Flaps LDG are not used for an approach in ice.',
+      'If the de-ice system doesn\'t work properly, continue with the ice protection failure procedure.',
+      ref('Unintentional flight into icing / inadvertent icing encounter (emergency)'),
     ],
   },
 ];

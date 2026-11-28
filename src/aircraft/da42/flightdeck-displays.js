@@ -5,7 +5,7 @@
 // number and modifications: always use the approved AFM).
 import { rrect } from '../../core/panelcanvas.js';
 
-export const SPEEDS = { white: [56, 111], green: [62, 151], yellow: [151, 188], vne: 188, vmca: 71, vyse: 85 };
+export const SPEEDS = { white: [62, 113], green: [69, 151], yellow: [151, 188], vne: 188, vmca: 76, vyse: 85 }; // AFM 2.3 airspeed indicator markings (DA42 NG)
 
 const SANS = 'Arial, "Helvetica Neue", sans-serif';
 const CYAN = '#2fd9ff', MAGENTA = '#ff3df5', GREEN = '#28e05a', AMBER = '#ffcc00', RED = '#ff2a20', WHITE = '#ffffff';
