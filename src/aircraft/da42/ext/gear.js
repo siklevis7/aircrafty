@@ -4,7 +4,7 @@
 // pressure so the gear free-falls) and the hydraulic toe brakes with the parking brake valve.
 // Simplified study model: logic follows the published descriptions; pressures are shown as a
 // percentage of normal and the pump cycles faster than in reality.
-import { clamp01, pct } from './common.js';
+import { clamp01, pct, eff, note, IN_FLIGHT } from './common.js';
 
 const CUT_IN = 0.75; // pressure switch: pump starts below this fraction of normal pressure
 const CUT_OUT = 1.0;
@@ -53,7 +53,12 @@ export function create(ctx) {
     state: { 'gear.emerg': false, 'hyd.press': 1, 'gear.retract': true, 'fail.hyd.pump': false },
     set(key, value, api) {
       const S = api.state;
+      if (key === 'gear.emergReset') { // simulator reset (Failures mode), not a cockpit control
+        S['gear.emerg'] = false;
+        return { ok: true };
+      }
       if (key === 'gear.emerg') {
+        if (!value && !S['gear.emerg']) return { ok: true };
         if (!value) {
           if (!S.onGround) return api.deny('Leave the emergency gear handle pulled for the rest of the flight. It is reset on the ground, as the AFM and maintenance require.');
           S['gear.emerg'] = false;
@@ -186,3 +191,40 @@ meta.parts.push(
     how: 'Press the toe brakes, then set the parking brake: the valve closes and keeps the pressure in the wheel brakes. Released by pressing the pedals and pushing the handle back.',
     notes: ['It is released automatically here when you switch to Flight.'] },
 );
+
+// ------------------------------------------------------------------ failures (Failures mode)
+meta.failures = [
+  {
+    id: 'da42-hyd-takeoff', title: 'Hydraulic pump failure after takeoff (gear won\'t retract)', system: 'da42-gear', group: 'Landing Gear',
+    setup: { ...IN_FLIGHT, gearLever: 'DN' }, flags: ['fail.hyd.pump'],
+    summary: 'Just after takeoff the electric hydraulic pump fails with the gear still down. Without the pump the gear can\'t be retracted, but it stays safely down and locked.',
+    effects: (c) => [
+      eff('Hydraulic pump available', c.hydgear.pumpAvail),
+      eff('Gear can be retracted', c.hydgear.retractOK),
+      eff(`Gear ${c.hydgear.state}`, c.hydgear.down),
+      note('Select gear UP on the scenario bar: nothing moves, and GEAR UNSAFE shows the lever disagreement.'),
+    ],
+    know: [
+      'The gear is retracted and held up by hydraulic pressure from one electric pump; it extends by gravity and springs.',
+      'Flying with the gear down costs climb performance, which matters most on one engine. Plan per the AFM.',
+      'Leave the lever DOWN to match the gear and avoid nuisance warnings.',
+    ],
+  },
+  {
+    id: 'da42-hyd-cruise', title: 'Hydraulic pump failure in cruise (emergency extension)', system: 'da42-gear', group: 'Landing Gear',
+    setup: { ...IN_FLIGHT }, flags: ['fail.hyd.pump'],
+    summary: 'In cruise the hydraulic pump fails with the gear up. The accumulator still holds the gear up for now. For landing, extend it: normally with the lever, or with the emergency handle.',
+    effects: (c) => [
+      eff('Hydraulic pump available', c.hydgear.pumpAvail),
+      eff(`Gear ${c.hydgear.state}`, c.hydgear.up || c.hydgear.down),
+      eff('Three green', c.hydgear.green),
+      eff('Emergency extension handle pulled', c.hydgear.emerg),
+      note('Pull the emergency gear handle on the schematic and watch the gear free-fall into the downlocks.'),
+    ],
+    know: [
+      'Gear extension doesn\'t need the pump: gravity and springs bring the legs down once the pressure is released.',
+      'The emergency extension procedure (lever DOWN, handle pulled, check three green) is in the AFM.',
+      'Once the emergency handle is pulled the gear can\'t be retracted again in flight.',
+    ],
+  },
+];

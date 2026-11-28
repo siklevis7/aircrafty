@@ -12,7 +12,7 @@ const modules = [electrical, fuel, powerplant, gear, ice, environment];
 const fromMeta = (key) => modules.flatMap((m) => m.meta[key] || []);
 const mergeMeta = (key) => Object.assign({}, ...modules.map((m) => m.meta[key] || {}));
 
-/** Static study content for the Systems view (and the failures data for a later Failures mode). */
+/** Static study content for the Systems view and the Failures mode (Part 4). */
 export const extMeta = {
   schematics: fromMeta('schematics'),
   parts: fromMeta('parts'),
@@ -20,6 +20,7 @@ export const extMeta = {
   scenario: fromMeta('scenario'),
   normal: mergeMeta('normal'),
   labels: mergeMeta('labels'),
+  failures: fromMeta('failures'),
 };
 
 /** Live extensions for one controller, linked to that controller's cockpit extension. */

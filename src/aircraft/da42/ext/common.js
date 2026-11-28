@@ -32,3 +32,11 @@ export function stopEngine(api, n, message) {
   }
   if (message) api.emit({ type: 'info', message });
 }
+
+// ---- Failures mode helpers (same effect shape as the 737 scenarios)
+/** a live effect line: 'ok' while the item still works, 'lost' when it doesn't */
+export const eff = (text, ok) => ({ text, state: ok ? 'ok' : 'lost' });
+/** an information line */
+export const note = (text) => ({ text, state: 'info' });
+/** in-flight cruise setup applied before a failure is injected */
+export const IN_FLIGHT = { onGround: false, engines: true, gearLever: 'UP', flapLever: 'UP' };

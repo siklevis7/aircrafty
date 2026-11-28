@@ -4,7 +4,7 @@
 // plus the electric pitot heat and the ice inspection light. Simplified study model: the architecture
 // follows the published descriptions; flows, endurance and accretion rates are representative and
 // sped up. Use the approved AFM / supplement for the real procedures and limits.
-import { clamp01, fmt1 } from './common.js';
+import { clamp01, fmt1, eff, note, IN_FLIGHT } from './common.js';
 
 const TANK = 30; // litres of usable fluid (representative)
 const FLOW = { NORM: 12, HIGH: 24 }; // litres per hour (about 2.5 h / 1.25 h endurance on a full tank)
@@ -186,3 +186,56 @@ meta.parts.push(
     how: 'Switched on from the panel when needed.',
     notes: [] },
 );
+
+// ------------------------------------------------------------------ failures (Failures mode)
+meta.failures = [
+  {
+    id: 'da42-tks-main', title: 'TKS main metering pump failure', system: 'da42-ice', group: 'Ice Protection',
+    setup: { ...IN_FLIGHT, 'ice.mode': 'NORM', 'ice.cond': true }, flags: ['fail.tks.main'],
+    summary: 'In icing with TKS on, the main metering pump fails. Fluid stops, pressure decays and DEICE PRES LO comes on. The alternate pump (ALTN) restores the flow.',
+    effects: (c) => [
+      eff('Main metering pump', c.ice.pumpOK && !c.ice.altn),
+      eff('Fluid flowing to the panels', c.ice.pumping),
+      eff(`Proportioning unit pressure ${Math.round(c.ice.press * 100)} %`, c.ice.press >= 0.5),
+      eff(`Airframe ice: ${c.ice.iceText}`, c.ice.accr < 0.3),
+      note('Set the TKS pump switch to ALTN on the schematic: flow and pressure come back.'),
+    ],
+    know: [
+      'The TKS system has a main and an alternate metering pump; the switch picks which one runs.',
+      'Without fluid the panels stop protecting the wings, tail and propellers, so ice can build.',
+      'The TKS supplement to the AFM gives the actions, including leaving icing conditions if protection can\'t be restored.',
+    ],
+  },
+  {
+    id: 'da42-pitot-heat', title: 'Pitot heat failure', system: 'da42-ice', group: 'Ice Protection',
+    setup: { ...IN_FLIGHT }, flags: ['fail.pitotHeat'],
+    summary: 'The pitot heater fails with PITOT HEAT on. PITOT FAIL caution. In visible moisture near or below freezing, the probe can ice and the airspeed become unreliable.',
+    effects: (c) => [
+      eff('Pitot probe heated', c.ice.pitotOn),
+      eff('PITOT HEAT switch ON', !!c.s.pitotHeat),
+      note('An iced pitot gives wrong airspeed. Compare with the attitude, power and GPS ground speed.'),
+    ],
+    know: [
+      'Avoid visible moisture near freezing without pitot heat, per the AFM.',
+      'If the airspeed becomes unreliable, fly attitude and power and follow the AFM procedure.',
+      'A blocked static source is handled differently: the alternate static valve (Environment & Air) gives the instruments another static source.',
+    ],
+  },
+  {
+    id: 'da42-icing', title: 'Inadvertent icing encounter (TKS off)', system: 'da42-ice', group: 'Ice Protection',
+    setup: { ...IN_FLIGHT, 'ice.cond': true }, flags: [],
+    summary: 'The aircraft enters icing conditions with TKS off. Ice builds on the airframe and, with enough of it, on the engine intake filters (INTAKE FILTER ICING).',
+    effects: (c) => [
+      eff(`Airframe ice: ${c.ice.iceText}`, c.ice.accr < 0.3),
+      eff('TKS fluid flowing', c.ice.pumping),
+      eff('Intake filters clear', !c.env.filterIce[0] && !c.env.filterIce[1]),
+      eff('Pitot heated', c.ice.pitotOn),
+      note('Turn TKS to NORM or HIGH on the schematic and watch the ice clear; the Environment & Air schematic shows the intake filters and alternate air.'),
+    ],
+    know: [
+      'Turn TKS on before entering known or forecast icing, not after ice has built: fluid takes a while to cover the panels.',
+      'The engines have alternate air in case the intake filters ice up. When and how to use it is in the AFM.',
+      'Flight into known icing is allowed only with the certified TKS installation and per its AFM supplement. Otherwise, leave icing conditions.',
+    ],
+  },
+];

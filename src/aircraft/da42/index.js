@@ -33,6 +33,14 @@ export default {
     categories: extMeta.categories,
     scenario: extMeta.scenario,
   },
+  // Part 4: failure scenarios contributed by the ext modules. Every DA42 scenario starts in flight,
+  // so the normal configuration takes off first (flaps UP, both engines) before the ext normals
+  // (which include gear UP, refused on the ground) are applied.
+  failures: {
+    scenarios: extMeta.failures,
+    normal: { flapLever: 'UP', onGround: false, engines: true, 'gear.emergReset': true, ...extMeta.normal },
+    labels: extMeta.labels,
+  },
   flightDeck: {
     parts: fdParts,
     categories: fdCategories,

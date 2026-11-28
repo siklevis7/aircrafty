@@ -3,7 +3,7 @@
 // selectors, filters, the engine-driven high-pressure pump and common rail, and the return line
 // through the fuel cooler. Quantities burn down with the engine fuel flow, sped up. Simplified study
 // model: the architecture follows the published descriptions; flows and thresholds are representative.
-import { SIDES, side, sideName, fk, fmt1, mx, stopEngine } from './common.js';
+import { SIDES, side, sideName, fk, fmt1, mx, stopEngine, eff, note, IN_FLIGHT } from './common.js';
 
 const MAIN_USABLE = 25.0; // US gal per wing (standard tanks)
 const AUX_USABLE = 13.2; // US gal per nacelle (optional auxiliary tanks)
@@ -274,3 +274,41 @@ meta.parts.push(
     ],
     tryIt: [{ label: 'L transfer ON', set: { 'fuel.xfer1': true } }] },
 );
+
+// ------------------------------------------------------------------ failures (Failures mode)
+const FP = (c, n) => c.fuel.per[n - 1];
+meta.failures = [
+  {
+    id: 'da42-fuelpump-l', title: 'Left main fuel pump failure', system: 'da42-fuel', group: 'Fuel',
+    setup: { ...IN_FLIGHT, fuelPump1: true }, flags: ['fail.fuelpump.l'],
+    summary: 'The left engine\'s main electric fuel pump fails. The left FUEL PUMP switch is ON in this setup, so the auxiliary pump keeps fuel pressure and the engine keeps running.',
+    effects: (c) => [
+      eff('Left main fuel pump', FP(c, 1).mainPump),
+      eff('Left auxiliary fuel pump (FUEL PUMP switch)', FP(c, 1).auxPump),
+      eff('Left fuel pressure', FP(c, 1).press),
+      eff('Left engine running', FP(c, 1).run),
+      note('Switch the left FUEL PUMP OFF on the schematic: with no pump left, the engine starves and stops within moments.'),
+    ],
+    know: [
+      'The fuel pumps need ECU bus power, so an electrical problem can show up as a fuel pressure problem.',
+      'L FUEL PRESS is the cue. The AFM gives the actions, including the use of the FUEL PUMP switch.',
+      'If the engine has stopped from fuel starvation, a restart needs fuel pressure back first, per the AFM restart procedure.',
+    ],
+  },
+  {
+    id: 'da42-xfer-r', title: 'Right auxiliary fuel transfer failure', system: 'da42-fuel', group: 'Fuel',
+    setup: { ...IN_FLIGHT, 'fuel.qty2': 15, 'fuel.xfer2': true }, flags: ['fail.xfer.r'],
+    summary: 'The right auxiliary fuel transfer pump fails. The fuel in the right auxiliary tank can no longer reach the main tank, so it is no longer usable.',
+    effects: (c) => [
+      eff('Right transfer pump running', FP(c, 2).xferOn),
+      eff('Fuel moving into the right main tank', FP(c, 2).xfer),
+      note(`Right auxiliary tank: ${fmt1(c.fuel.aux[1])} US gal stranded · right main tank: ${fmt1(c.fuel.qty[1])} US gal`),
+      eff('Right engine fed (from its main tank)', FP(c, 2).flow),
+    ],
+    know: [
+      'The engines never feed from the auxiliary tanks directly: the fuel has to be transferred into the main tank first.',
+      'Recalculate the usable fuel without the stranded auxiliary fuel, and plan the rest of the flight per the AFM.',
+      'Crossfeed can balance the main tanks if one side runs lower.',
+    ],
+  },
+];

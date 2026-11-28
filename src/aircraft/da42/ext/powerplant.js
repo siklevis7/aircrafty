@@ -3,7 +3,7 @@
 // ECU-controlled propeller governor with the feathering / unfeathering accumulator, and the oil and
 // coolant loops. Temperatures and speeds come from the cockpit extension's smoothed engine model.
 // Simplified study model: control logic follows the published descriptions, numbers are representative.
-import { SIDES, side, sideName, fk, mx, stopEngine, thousands } from './common.js';
+import { SIDES, side, sideName, fk, mx, stopEngine, thousands, eff, note, IN_FLIGHT } from './common.js';
 
 const GEAR_RATIO = 1.69; // crankshaft : propeller
 const COOL_WARN = 105; // °C, coolant temperature warning (representative of the AE300 limit)
@@ -15,6 +15,7 @@ export const meta = {
     'pp.ecuAL': ['L ECU A FAIL', 'amber'], 'pp.ecuBL': ['L ECU B FAIL', 'amber'],
     'pp.ecuAR': ['R ECU A FAIL', 'amber'], 'pp.ecuBR': ['R ECU B FAIL', 'amber'],
     'pp.coolL': ['L COOL TEMP', 'red'], 'pp.coolR': ['R COOL TEMP', 'red'],
+    'pp.oilL': ['L OIL PRES', 'red'], 'pp.oilR': ['R OIL PRES', 'red'],
   },
   normal: {
     engMaster1: true, engMaster2: true, voter1: 'AUTO', voter2: 'AUTO', power1: 0.75, power2: 0.75,
@@ -66,7 +67,7 @@ export function create(ctx) {
         failed: !!S[fk('engine', n)],
         load: e.load, propRpm, crankRpm: propRpm * GEAR_RATIO, oilP, oilT: e.oilT, cool, gbox: e.gbox,
         thermostatOpen: cool > 80, prop, accCharged: acc[n - 1], accValveOpen: on,
-        ecuAFail: on && !okA, ecuBFail: on && !okB, coolHot: on && cool > COOL_WARN,
+        ecuAFail: on && !okA, ecuBFail: on && !okB, coolHot: on && cool > COOL_WARN, oilLow: on && oilP < 1.0,
       };
     });
     return { engines };
@@ -160,7 +161,7 @@ export function create(ctx) {
     },
     ann(r) {
       const [L, R] = r.engines;
-      return { 'pp.ecuAL': L.ecuAFail, 'pp.ecuBL': L.ecuBFail, 'pp.ecuAR': R.ecuAFail, 'pp.ecuBR': R.ecuBFail, 'pp.coolL': L.coolHot, 'pp.coolR': R.coolHot };
+      return { 'pp.ecuAL': L.ecuAFail, 'pp.ecuBL': L.ecuBFail, 'pp.ecuAR': R.ecuAFail, 'pp.ecuBR': R.ecuBFail, 'pp.coolL': L.coolHot, 'pp.coolR': R.coolHot, 'pp.oilL': L.oilLow, 'pp.oilR': R.oilLow };
     },
   };
   ctx.power = model;
@@ -301,3 +302,94 @@ meta.parts.push(
     how: 'A thermostat sends cold coolant through a bypass back to the pump so the engine warms quickly, and through the radiator once it is hot. COOL TEMP (warning) shows above the limit.',
     notes: ['A coolant loss (fail.coolant.l / .r) shows as a rising coolant temperature and then the warning.', 'The same coolant heats the cabin and defrost air: see the Environment tab.'] },
 );
+
+// ------------------------------------------------------------------ failures (Failures mode)
+const P = (c, n) => c.powerplant.engines[n - 1];
+meta.failures = [
+  {
+    id: 'da42-eng-l-takeoff', title: 'Left engine failure after takeoff', system: 'da42-power', group: 'Powerplant',
+    setup: { ...IN_FLIGHT, gearLever: 'DN', flapLever: 'APP', powerBoth: 1 }, flags: ['fail.engine.l'],
+    summary: 'Shortly after takeoff, gear still down and flaps APP, the left engine fails. It stops and its propeller feathers.',
+    effects: (c) => [
+      eff('Left engine running', P(c, 1).run),
+      eff('Left propeller feathered (less drag)', P(c, 1).feather),
+      eff('Right engine running', P(c, 2).run),
+      eff('Left alternator', c.elec.altGen[0]),
+      eff('Both main buses powered (right alternator feeds both)', c.elec.mainPow[0] && c.elec.mainPow[1]),
+      note('Check the Electrical schematic: the right alternator now carries the whole load.'),
+    ],
+    know: [
+      'Fly the aircraft first: keep the speed, control the yaw with rudder and bank slightly toward the live engine.',
+      'Identify and verify the failed engine before securing it. The securing items (ENGINE MASTER, fuel selector...) are in the AFM.',
+      'Gear and flaps are cleaned up as the AFM says, to get the best single-engine climb.',
+      'On the AE300 the propeller feathers when the engine stops in flight, so there is no feather lever to pull.',
+    ],
+  },
+  {
+    id: 'da42-ecua-l', title: 'Left ECU A failure (automatic switch to ECU B)', system: 'da42-power', group: 'Powerplant',
+    setup: { ...IN_FLIGHT }, flags: ['fail.ecuA.l'],
+    summary: 'ECU A of the left engine fails. With the VOTER in AUTO, the FADEC hands control to ECU B and the engine keeps running. L ECU A FAIL caution.',
+    effects: (c) => [
+      eff('Left ECU A', P(c, 1).okA),
+      eff(`Left engine controlled by ECU ${P(c, 1).active || '-'}`, !!P(c, 1).active),
+      eff('Left engine running', P(c, 1).run),
+      eff('Right engine (unaffected)', P(c, 2).run),
+      note('Try the left VOTER switch: forcing ECU A stops the engine; ECU B or AUTO keeps it running.'),
+    ],
+    know: [
+      'Each AE300 has two ECUs. A is normally in control; B is the backup, and the switch-over is automatic in AUTO.',
+      'With one ECU left there is no more redundancy on that engine. What to do next, and whether to continue the flight, is in the AFM.',
+      'The same switch-over is checked on every run-up with the ECU TEST button.',
+    ],
+  },
+  {
+    id: 'da42-ecuab-r', title: 'Right engine: both ECUs fail', system: 'da42-power', group: 'Powerplant',
+    setup: { ...IN_FLIGHT }, flags: ['fail.ecuA.r', 'fail.ecuB.r'],
+    summary: 'Both ECUs of the right engine fail. No computer is left to run the engine, so it stops and the propeller feathers: in effect an engine failure.',
+    effects: (c) => [
+      eff('Right ECU A', P(c, 2).okA),
+      eff('Right ECU B', P(c, 2).okB),
+      eff('Right engine running', P(c, 2).run),
+      eff('Right propeller feathered', P(c, 2).feather),
+      eff('Left engine running', P(c, 1).run),
+      note('A restart is refused here: there is no healthy ECU to run the engine.'),
+    ],
+    know: [
+      'The FADEC engine has no mechanical backup: without a working ECU it can\'t run.',
+      'Handle it as a single-engine situation, per the AFM: fly the aircraft, identify, verify, secure.',
+      'ECU power matters too: each ECU bus has its own alternator, the main bus and a backup battery behind it.',
+    ],
+  },
+  {
+    id: 'da42-oil-l', title: 'Left engine low oil pressure', system: 'da42-power', group: 'Powerplant',
+    setup: { ...IN_FLIGHT }, flags: ['fail.oil.l'],
+    summary: 'The left engine loses oil pressure and the red L OIL PRES warning comes on. In this model the engine keeps running, but a real engine without oil pressure won\'t last.',
+    effects: (c) => [
+      eff('Left oil pressure', P(c, 1).oilP >= 1.0),
+      eff('Left engine running', P(c, 1).run),
+      eff('Right oil pressure', P(c, 2).oilP >= 1.0),
+      note('Cross-check the other indications (oil temperature, load) before acting: a sensor can fail too.'),
+    ],
+    know: [
+      'Low oil pressure is a red warning: the AFM gives the actions, which typically include reducing power and being ready to shut the engine down.',
+      'Oil also drives the propeller governor, so a real oil loss affects propeller control as well.',
+      'Securing the engine on purpose is better than letting it seize: plan a single-engine approach per the AFM.',
+    ],
+  },
+  {
+    id: 'da42-coolant-r', title: 'Right engine coolant loss', system: 'da42-power', group: 'Powerplant',
+    setup: { ...IN_FLIGHT }, flags: ['fail.coolant.r'],
+    summary: 'The right engine loses coolant. Its temperature climbs until the red R COOL TEMP warning comes on. Watch the right coolant reading rise on the schematic.',
+    effects: (c) => [
+      eff(`Right coolant temperature ${Math.round(P(c, 2).cool)} °C`, !P(c, 2).coolHot),
+      eff('Right engine running', P(c, 2).run),
+      eff('Left coolant temperature normal', !P(c, 1).coolHot),
+      note('Cabin heat comes from the coolant: see the Environment & Air schematic.'),
+    ],
+    know: [
+      'The AE300 is liquid cooled. Without coolant the temperature rises quickly and the engine can be damaged.',
+      'The AFM gives the actions for a high coolant temperature: typically reduce power, and shut the engine down if the temperature can\'t be controlled.',
+      'Shutting the engine down stops the rise: the warning clears as it cools.',
+    ],
+  },
+];
