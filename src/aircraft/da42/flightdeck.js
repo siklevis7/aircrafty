@@ -456,6 +456,30 @@ export function buildFlightDeck(systems) {
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 1.0), mats.panelDark);
     back.position.set(0.8, 0.6, 0); root.add(back);
   }
+  // padded glareshield hood: a soft black roll that follows the panel's top edge and wraps down
+  // both sides, as on the NG (it frames the panel and shades the displays)
+  {
+    const pts = [[-0.548, -0.2, 0.012], [-0.556, -0.02, 0.02], [-0.552, 0.15, 0.03], [-0.52, 0.222, 0.038], [-0.4, 0.238, 0.044], [0, 0.243, 0.046]];
+    const path = new THREE.CatmullRomCurve3([...pts, ...pts.slice(0, -1).reverse().map(([x, y, z]) => [-x, y, z])].map(([x, y, z]) => V(x, y, z)));
+    const roll = new THREE.Mesh(new THREE.TubeGeometry(path, 120, 0.026, 14, false), mats.hood);
+    roll.scale.set(1, 1, 1.25); roll.castShadow = true; roll.receiveShadow = true; panel.add(noRay(roll));
+    for (const sx of [-1, 1]) { // rounded ends where the roll meets the side consoles
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.026, 14, 10), mats.hood);
+      cap.position.set(sx * 0.548, -0.2, 0.012 * 1.25); cap.scale.set(1, 1, 1.25); panel.add(noRay(cap));
+    }
+  }
+  // eyeball air vents in the outboard corners of the panel
+  for (const [vx, vy] of [[-0.497, 0.035], [0.489, 0.075]]) {
+    const v = new THREE.Group(); v.position.set(vx, vy, 0.0); panel.add(v);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 10, 32), mats.plastic); bezel.position.z = 0.004;
+    const well = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 32, 1, true), mats.black); well.rotation.x = Math.PI / 2;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.026, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), mats.plastic);
+    ball.rotation.x = Math.PI / 2; ball.position.z = -0.008;
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.013, 0.014, 20), mats.black); nozzle.rotation.x = Math.PI / 2; nozzle.position.z = 0.016;
+    const slats = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.0025, 0.006), mats.panelDark); slats.position.z = 0.023;
+    const slats2 = slats.clone(); slats2.rotation.z = Math.PI / 2;
+    [bezel, well, ball, nozzle, slats, slats2].forEach((m) => { m.castShadow = true; v.add(noRay(m)); });
+  }
   const GDU_W = D.GDU.w, GDU_H = D.GDU.h;
   const PFD_X = -0.29, MFD_X = 0.06, GDU_Y = 0.0;
   // GDU bezels with live controls

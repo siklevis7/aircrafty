@@ -18,13 +18,13 @@ export function makeMaterials() {
   const fab = fabricSet([46, 48, 52]);
   const carpet = carpetSet();
   const leather = leatherSet([30, 32, 36]);
-  const leatherTan = leatherSet([92, 84, 74]);
+  const leatherTan = leatherSet([46, 47, 50]); // perforated black inserts (the NG's black leather interior)
   const rubber = rubberSet();
   const brushed = brushedSet();
   return {
-    // light-grey composite lining (gel-coat with a faint orange peel)
-    lining: new THREE.MeshStandardMaterial({ color: '#c9c9c4', roughness: 0.7, normalMap: rep(paint.normal, 8), normalScale: new THREE.Vector2(0.3, 0.3), side: THREE.DoubleSide }),
-    liningDark: new THREE.MeshStandardMaterial({ color: '#5d6066', roughness: 0.75, normalMap: rep(paint.normal, 6), normalScale: new THREE.Vector2(0.3, 0.3), side: THREE.DoubleSide }),
+    // anthracite composite lining (gel-coat with a faint orange peel), as in the NG cabin
+    lining: new THREE.MeshStandardMaterial({ color: '#55585d', roughness: 0.62, normalMap: rep(paint.normal, 8), normalScale: new THREE.Vector2(0.3, 0.3), side: THREE.DoubleSide }),
+    liningDark: new THREE.MeshStandardMaterial({ color: '#2f3135', roughness: 0.7, normalMap: rep(paint.normal, 6), normalScale: new THREE.Vector2(0.3, 0.3), side: THREE.DoubleSide }),
     // anthracite instrument panel with a fine textured paint
     panel: new THREE.MeshStandardMaterial({ color: '#33363b', roughness: 0.68, metalness: 0.05, normalMap: rep(paint.normal, 10), normalScale: new THREE.Vector2(0.35, 0.35), roughnessMap: rep(paint.rough, 10) }),
     panelDark: new THREE.MeshStandardMaterial({ color: '#202225', roughness: 0.6, metalness: 0.05 }),
@@ -33,6 +33,10 @@ export function makeMaterials() {
     carpet: new THREE.MeshStandardMaterial({ color: '#8d8f94', map: rep(carpet.map, 4), normalMap: rep(carpet.normal, 4), roughness: 1 }),
     leather: new THREE.MeshStandardMaterial({ color: '#ffffff', map: rep(leather.map, 6), normalMap: rep(leather.normal, 6), normalScale: new THREE.Vector2(0.5, 0.5), roughnessMap: rep(leather.rough, 6), roughness: 0.65 }),
     leatherTan: new THREE.MeshStandardMaterial({ color: '#ffffff', map: rep(leatherTan.map, 6), normalMap: rep(leatherTan.normal, 6), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.7 }),
+    // padded glareshield hood: soft black leatherette with a satin sheen
+    hood: new THREE.MeshStandardMaterial({ color: '#ffffff', map: rep(leather.map, 10), normalMap: rep(leather.normal, 10), normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.55 }),
+    // grey leather stick gaiters
+    gaiter: new THREE.MeshStandardMaterial({ color: '#626468', normalMap: rep(leather.normal, 3), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.7, side: THREE.DoubleSide }),
     rubber: new THREE.MeshStandardMaterial({ color: '#ffffff', map: rubber.map, normalMap: rubber.normal, roughness: 0.9 }),
     black: new THREE.MeshStandardMaterial({ color: '#121315', roughness: 0.5 }),
     plastic: new THREE.MeshStandardMaterial({ color: '#1c1e21', roughness: 0.4 }),
@@ -263,7 +267,11 @@ export function buildRearBench(root, mats, partId) {
 export function buildStick(root, mats, z, partId) {
   const pivot = new THREE.Group(); pivot.position.set(0.24, 0.05, z); root.add(pivot);
   const P = (m) => { m.userData.partId = partId; m.userData.side = z < 0 ? 'L' : 'R'; return shadowy(m); };
-  const boot = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.12, 20, 1, true), mats.black); boot.position.y = 0.03; root.add(boot); boot.position.set(0.24, 0.08, z);
+  // tall leather gaiter with soft folds, from the floor ring up to the stick
+  const prof = [];
+  for (let i = 0; i <= 24; i++) { const t = i / 24; prof.push(new THREE.Vector2(0.075 - 0.06 * Math.pow(t, 0.8) + Math.sin(t * Math.PI * 7) * 0.004 * (1 - t), t * 0.26)); }
+  const boot = shadowy(new THREE.Mesh(new THREE.LatheGeometry(prof, 28), mats.gaiter)); boot.position.set(0.24, 0.0, z); root.add(boot);
+  const ring = shadowy(new THREE.Mesh(new THREE.TorusGeometry(0.077, 0.008, 8, 32), mats.black)); ring.rotation.x = Math.PI / 2; ring.position.set(0.24, 0.006, z); root.add(ring);
   const shaft = P(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.44, 12), mats.black)); shaft.position.set(-0.02, 0.22, 0); shaft.rotation.z = 0.09; pivot.add(shaft);
   const grip = new THREE.Group(); grip.position.set(-0.04, 0.46, 0); grip.rotation.z = 0.12; pivot.add(grip);
   const body = P(new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.09, 6, 14), mats.plastic)); body.scale.set(1.15, 1, 1); grip.add(body);
