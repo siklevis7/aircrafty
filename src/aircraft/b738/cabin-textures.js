@@ -295,15 +295,15 @@ export function placard(key, lines, { w = 256, h = 96, bg = '#f4f2ea', fg = '#1b
   });
 }
 
-/** EXIT sign: red lettering on a light face; with arrow when asked. */
+/** EXIT sign: white lettering on a red face; with arrow when asked. */
 export function exitSign(key, arrow = 0) {
   return memo(`exit-${key}`, () => {
     const w = 256, h = 96;
     const c = makeCanvas(w, h), g = c.getContext('2d');
-    g.fillStyle = '#f1efe6'; g.fillRect(0, 0, w, h);
-    text(g, 'EXIT', w / 2 + arrow * 18, h / 2 + 2, 70, '#d0141a', 800);
+    g.fillStyle = '#a80f16'; g.fillRect(0, 0, w, h);
+    text(g, 'EXIT', w / 2 + arrow * 18, h / 2 + 2, 70, '#ffffff', 800);
     if (arrow) {
-      g.fillStyle = '#d0141a';
+      g.fillStyle = '#ffffff';
       const ax = arrow < 0 ? 30 : w - 30;
       g.beginPath(); g.moveTo(ax + arrow * 18, h / 2); g.lineTo(ax - arrow * 10, h / 2 - 22); g.lineTo(ax - arrow * 10, h / 2 + 22); g.closePath(); g.fill();
     }
@@ -427,7 +427,8 @@ export function galleyFace(key, cols) {
           g.fillStyle = '#3a3f46'; g.fillRect(x0 + 10, y, colW - 20, h);
           for (let k = 0; k < 10; k++) { g.fillStyle = '#c9cdd1'; g.beginPath(); g.arc(x0 + 26 + (k % 5) * ((colW - 52) / 4), y + h * (k < 5 ? 0.35 : 0.7), 5, 0, Math.PI * 2); g.fill(); }
         }
-        if (lbl) text(g, lbl, x0 + colW / 2, y + h * 0.5, 18, kind === 'oven' || kind === 'coffee' || kind === 'cb' ? '#eee' : '#33373b', 700);
+        // the beverage maker's label sits on its frame, above the brewing window
+        if (lbl) text(g, lbl, x0 + colW / 2 + (kind === 'coffee' ? 14 : 0), y + h * (kind === 'coffee' ? 0.24 : 0.5), kind === 'coffee' ? 13 : 18, kind === 'oven' || kind === 'coffee' || kind === 'cb' ? '#eee' : '#33373b', 700);
       });
     });
     return tex(c, { wrap: false });

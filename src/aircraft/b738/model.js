@@ -269,7 +269,7 @@ export function buildModel() {
     for (const side of [-1, 1]) {
       const t = titleDecal(side);
       const m = add(airframe, sidePatch(7.9, 11.3, 3.25, 3.74, side, 0.004, 12, 6),
-        new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.38, metalness: 0.04,
+        new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.38, metalness: 0.04,
           polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'fuselage', sideKey(side));
       m.userData.noAO = true;
     }
@@ -344,23 +344,18 @@ export function buildModel() {
 
   // ================================================================== Wing-body fairing
   {
-    const FAIR = [
-      { X: 12.6, w: 0.25, h: 0.2, cY: 0.86 },
-      { X: 13.6, w: 1.3, h: 0.56, cY: 1.16 },
-      { X: 15.0, w: 1.95, h: 0.86, cY: 1.42 },
-      { X: 17.0, w: 2.2, h: 0.95, cY: 1.5 },
-      { X: 21.0, w: 2.25, h: 0.95, cY: 1.5 },
-      { X: 23.0, w: 1.85, h: 0.85, cY: 1.46 },
-      { X: 24.6, w: 0.9, h: 0.46, cY: 1.12 },
-      { X: 25.4, w: 0.2, h: 0.15, cY: 0.9 },
-    ];
+    // Swells smoothly out of the belly ahead of the wing and melts back into it behind the wheel wells:
+    // both ends are buried inside the fuselage, so no cap or step shows.
+    const X0 = 11.2, X1 = 27.4;
+    const smooth = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * c * (c * (c * 6 - 15) + 10); };
     const se = (v, p) => Math.sign(v) * Math.abs(v) ** p;
     add(airframe, gridSurface((u, v) => {
-      const X = lerp(12.6, 25.4, u);
-      const st = interpStations(FAIR, 'X', X);
+      const X = lerp(X0, X1, u);
+      const k = smooth((X - X0) / 5) * smooth((X1 - X) / 6);
+      const bottom = lerp(1.2, 0.55, k), top = lerp(1.7, 2.45, k), w = lerp(0.8, 2.25, k);
       const th = v * Math.PI * 2;
-      return [wx(X), st.cY + st.h * se(Math.cos(th), 0.8), st.w * se(Math.sin(th), 0.8)];
-    }, 50, 48, { capStart: true, capEnd: true }), M.belly, 'wing-body-fairing');
+      return [wx(X), (top + bottom) / 2 + ((top - bottom) / 2) * se(Math.cos(th), 0.86), w * se(Math.sin(th), 0.86)];
+    }, 72, 56, { capStart: true, capEnd: true }), M.belly, 'wing-body-fairing');
   }
 
   // ================================================================== Wings
@@ -688,7 +683,7 @@ export function buildModel() {
     wicks(airframe, [7.3].map((sx) => { const q = FIN.point(sx, 0.85, true); return [V(...map(sx, q.X, q.N + 0.02)), V(-1, 0.15, 0)]; }), 'vertical-fin', 'C', 0.17);
     // tail mark: a conformal decal hugging both sides of the fixed fin
     const logoMat = new THREE.MeshStandardMaterial({
-      map: tailLogo(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.36, metalness: 0.08,
+      map: tailLogo(), transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.36, metalness: 0.08,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
     for (const side of [-1, 1]) {

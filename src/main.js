@@ -120,10 +120,11 @@ async function boot() {
   function updateInsets() {
     const wide = !isNarrow();
     const right = selected && wide ? $('#info').offsetWidth + 32 : 0;
-    const bottom = $('#dock').offsetHeight * 0.85;
-    viewer?.setInsets({ right, bottom });
+    const bottom = Math.max(0, $('#stage').clientHeight - $('#dock').offsetTop - 10); // everything the dock and footer cover
+    viewer?.setInsets({ right, bottom, top: $('.view-tools').offsetHeight + 24 });
   }
   window.addEventListener('resize', updateInsets);
+  new ResizeObserver(() => updateInsets()).observe($('#dock')); // follows the panel while it opens and closes
 
   const onTry = (t) => {
     const r = t.toggle ? systems.set(t.toggle, !systems.get(t.toggle)) : systems.apply(t.set);
@@ -241,10 +242,10 @@ async function boot() {
   const HINTS = {
     explore: 'Click any part · drag to orbit · scroll to zoom',
     walkaround: 'Follow the numbered route · ← → to move between stops',
-    flightdeck: 'Click any panel · drag to look around · scroll to lean in',
+    flightdeck: 'Click any panel · drag to look · scroll to lean in',
     systems: '',
     failures: '',
-    cabin: 'Click any item · drag to look around · scroll to move closer',
+    cabin: 'Click any item · drag to look · scroll to move in',
     training: '',
   };
 

@@ -146,7 +146,26 @@ export function liftingPiece(pf, map, { s0, s1, t0 = 0, t1 = 1, nu = 10, nv = 28
     const { upper, t } = tAt(v);
     return [lerp(s0, s1, u) / 4, upper ? 0.5 - t * 0.5 : 0.5 + t * 0.5];
   };
-  return gridSurface(fn, nu, nv, { closedV: true, capStart: caps, capEnd: caps, uv });
+  return faceOutward(gridSurface(fn, nu, nv, { closedV: true, capStart: caps, capEnd: caps, uv }));
+}
+
+/** Mirrored pieces (one wing of each pair) come out inside-out, which breaks shadows: turn them right side out. */
+export function faceOutward(g) {
+  const p = g.attributes.position, idx = g.index.array;
+  g.computeBoundingBox();
+  const o = g.boundingBox.getCenter(new THREE.Vector3());
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  let volume = 0;
+  for (let i = 0; i < idx.length; i += 3) {
+    a.fromBufferAttribute(p, idx[i]).sub(o); b.fromBufferAttribute(p, idx[i + 1]).sub(o); c.fromBufferAttribute(p, idx[i + 2]).sub(o);
+    volume += a.dot(b.cross(c));
+  }
+  if (volume < 0) {
+    for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+    const n = g.attributes.normal;
+    for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+  }
+  return g;
 }
 
 /** Hinge line endpoints on the camber line at chord fraction t (world coords). */

@@ -1125,10 +1125,10 @@ export function buildFlightDeck(systems) {
 
 // Camera presets, limits and focus behaviour for the flight deck scene.
 export const flightDeckCamera = {
-  home: { position: [-0.08, 1.24, -0.53], target: [0.88, 0.9, -0.42] },
+  home: { position: [-0.08, 1.15, -0.53], target: [0.88, 0.89, -0.42] },
   views: {
-    Captain: { position: [-0.08, 1.24, -0.53], target: [0.88, 0.9, -0.42] },
-    'First Officer': { position: [-0.08, 1.24, 0.53], target: [0.88, 0.9, 0.42] },
+    Captain: { position: [-0.08, 1.15, -0.53], target: [0.88, 0.89, -0.42] },
+    'First Officer': { position: [-0.08, 1.15, 0.53], target: [0.88, 0.89, 0.42] },
     Overhead: { position: [-0.32, 1.18, 0], target: [0.33, 1.84, 0] },
     Glareshield: { position: [0.05, 1.22, 0], target: [0.64, 1.03, 0] },
     Pedestal: { position: [-0.42, 1.42, 0], target: [0.4, 0.6, 0] },

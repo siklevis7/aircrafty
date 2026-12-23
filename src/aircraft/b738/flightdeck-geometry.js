@@ -103,7 +103,8 @@ export const SIDE_WINDOWS = {
 function sidewallGeometry(side) {
   const nx = 230, ny = 190;
   const pos = [], uv = [], idx = [];
-  const holes = Object.values(SIDE_WINDOWS);
+  // cut wider than the panes: the trim covers the stepped edge of the cut-out
+  const holes = Object.values(SIDE_WINDOWS).map((p) => offsetPoly(p, 0.035));
   for (let j = 0; j <= ny; j++) {
     const y = (j / ny) * WALL_TOP;
     const x0 = -1.32, x1 = frontX(y);
@@ -137,7 +138,8 @@ function ceilingGeometry() {
     const edge = wallZ(x, WALL_TOP);
     for (let k = 0; k <= nz; k++) {
       const zr = -1 + (2 * k) / nz;
-      pos.push(x, ceilY(zr), zr * edge);
+      // the front edge bows forward to meet the windshield header
+      pos.push(x + (i / nx) * (1 - Math.abs(zr)) * 0.13, ceilY(zr), zr * edge);
       uv.push(x * 2, zr * 2);
     }
   }
@@ -159,7 +161,7 @@ function windowTrim(poly, side, mats) {
   const pos = [], idx = [];
   const toWall = ([x, y], inset) => [x, y, side * (wallZ(x, y) - inset)];
   for (let i = 0; i < n; i++) {
-    pos.push(...toWall(outer[i], 0.004), ...toWall(poly[i], 0.03), ...toWall(poly[i], -0.035));
+    pos.push(...toWall(outer[i], 0.012), ...toWall(poly[i], 0.03), ...toWall(poly[i], -0.035));
   }
   for (let i = 0; i < n; i++) {
     const a = i * 3, b = ((i + 1) % n) * 3;

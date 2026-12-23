@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   DEG, lerp, clamp, gridSurface, interpStations, makePlanform, liftingPiece,
-  camberLine, makePivot, glowTexture,
+  camberLine, makePivot, glowTexture, faceOutward,
 } from '../../core/geometry.js';
 import {
   fuselageMaps, surfaceMaps, walkwayMap, tireMaps, hubMap, finLogo, titleDecal, bladeMap,
@@ -264,7 +264,7 @@ export function buildModel() {
     // AirCrafty title on the tail boom, both sides
     for (const side of [-1, 1]) {
       const m = add(airframe, sidePatch(4.95, 5.9, 1.13, 1.28, side, 0.003, 10, 4),
-        new THREE.MeshStandardMaterial({ map: titleDecal(side), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.32, metalness: 0.03,
+        new THREE.MeshStandardMaterial({ map: titleDecal(side), transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.32, metalness: 0.03,
           polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'fuselage', sideKey(side));
       m.userData.noAO = true;
     }
@@ -542,7 +542,7 @@ export function buildModel() {
         const t = i / 16;
         prof.push(new THREE.Vector2(0.18 * Math.sin((t * Math.PI) / 2) ** 0.9 + 0.0001, 0.42 * (1 - t)));
       }
-      const sp = add(spin, new THREE.LatheGeometry(prof, 36), M.spinner, 'propeller', sk);
+      const sp = add(spin, faceOutward(new THREE.LatheGeometry(prof, 36)), M.spinner, 'propeller', sk);
       sp.position.set(-0.14, 0, 0);
       sp.rotation.z = -Math.PI / 2;
       const back = add(spin, new THREE.CylinderGeometry(0.182, 0.182, 0.03, 36, 1, true), M.darkMetal, 'propeller', sk);
@@ -556,7 +556,7 @@ export function buildModel() {
         return f < 0.12 ? lerp(0.06, 0.11, f / 0.12) : f < 0.4 ? lerp(0.11, 0.13, (f - 0.12) / 0.28) : lerp(0.13, 0.07, (f - 0.4) / 0.6) * (f > 0.94 ? Math.sqrt(Math.max(0.05, 1 - (f - 0.94) / 0.06)) : 1);
       };
       const tc = (r) => { const f = (r - R0) / (R1 - R0); return f < 0.12 ? lerp(0.85, 0.2, f / 0.12) : lerp(0.2, 0.08, (f - 0.12) / 0.88); };
-      return gridSurface((u, v) => {
+      return faceOutward(gridSurface((u, v) => {
         const r = lerp(R0, R1, u);
         const c = chordAt(r);
         const twist = (0.72 - u) * 34 * DEG; // more pitch near the root
@@ -567,7 +567,7 @@ export function buildModel() {
         const x = t * Math.cos(twist) + q * Math.sin(twist);
         const z = -t * Math.sin(twist) + q * Math.cos(twist);
         return [x, r, z];
-      }, 22, 20, { uv: (u, v) => [v, u] });
+      }, 22, 20, { uv: (u, v) => [v, u] }));
     })();
     const blades = [];
     for (let i = 0; i < 3; i++) {
@@ -686,7 +686,7 @@ export function buildModel() {
     add(airframe, liftingPiece(DORSAL, (s, X, N) => [wx(X), 1.22 + s * 0.6, N], { s0: 0, s1: 0.22, nu: 4, nv: 20 }), M.wing, 'vertical-fin');
     // fin decal (livery) on both sides
     const logoMat = new THREE.MeshStandardMaterial({
-      map: finLogo(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.32, metalness: 0.05,
+      map: finLogo(), transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.32, metalness: 0.05,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
     for (const side of [-1, 1]) {

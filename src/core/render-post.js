@@ -66,9 +66,15 @@ export function createPost(renderer, scene, camera) {
       composer.setPixelRatio(pr);
       composer.setSize(w, h);
     },
-    /** Scale AO to the scene: `r` is the world-space AO radius in metres. */
-    setScale(r) {
-      ao.updateGtaoMaterial({ radius: r, thickness: r * 1.5, distanceFallOff: 1, scale: 1, samples: 12, distanceExponent: 1 });
+    /**
+     * Scale AO to the scene: `r` is the world-space AO radius in metres. Interiors have large pale walls
+     * close to the camera where noisy AO reads as dirt: tighter radius, more samples, softer blend.
+     */
+    setScale(r, interior = false) {
+      const k = interior ? 0.5 : 1;
+      ao.updateGtaoMaterial({ radius: r * k, thickness: r * (interior ? 0.5 : 1.5), distanceFallOff: 1, scale: 1, samples: interior ? 24 : 16, distanceExponent: 1 });
+      ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: interior ? 10 : 7, samples: interior ? 16 : 12, rings: 2 });
+      ao.blendIntensity = interior ? 0.65 : 0.8;
     },
     setBloom({ strength, threshold, radius } = {}) {
       if (strength !== undefined) bloom.strength = strength;

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createSkyEnvironments } from './render-env.js';
+import { createSkyEnvironments, horizonColor } from './render-env.js';
 import { createApron } from './render-ground.js';
 import { createPost } from './render-post.js';
 
@@ -154,6 +154,7 @@ export class Viewer {
         o.userData._ownMaterial = true;
         o.userData.baseEmissive = o.userData.baseEmissive || o.material.emissive.clone();
         o.userData.baseOpacity = o.material.opacity;
+        o.userData.decal = o.material.transparent && !o.material.depthWrite;
       }
       o.userData.hl = false;
       o.material.emissive.copy(o.userData.baseEmissive);
@@ -165,6 +166,7 @@ export class Viewer {
       this.pickables.push(o);
     });
     // decorative meshes can opt in to hiding hotspot markers without being clickable
+    this._fitPoints = null;
     this.occluders = extraOccluders.length ? [...this.pickables, ...extraOccluders] : null;
     this._buildMarkers();
   }
@@ -242,12 +244,12 @@ export class Viewer {
       const sky = this.dark ? this.skyEnv.dusk : this.skyEnv.day;
       s.environment = sky.env;
       s.background = sky.bg;
-      s.backgroundIntensity = this.dark ? 0.55 : 0.24;
+      s.backgroundIntensity = 1;
       s.backgroundBlurriness = 0;
       // the sky carries most of the ambient light; keep a little hemisphere fill for the belly
-      this._base = this.dark ? { hemi: 0.5, sun: 2.3, env: 1.6 } : { hemi: 0.18, sun: 2.9, env: 0.62 };
-      this.fog.color.set(this.dark ? '#1b2533' : '#c9d3dc');
-      this.fog.near = 140; this.fog.far = 430;
+      this._base = this.dark ? { hemi: 0.5, sun: 2.3, env: 1.6 } : { hemi: 0.4, sun: 2.9, env: 0.85 };
+      this.fog.color.copy(horizonColor(this.dark ? 'dusk' : 'day')); // same colour as the sky at the horizon
+      this.fog.near = 90; this.fog.far = 400;
     } else {
       s.environment = this.roomEnv;
       s.background = this.themeBg;
@@ -261,11 +263,11 @@ export class Viewer {
     s.environmentIntensity = Math.max(0.15, k) * this._base.env;
     const sh = this.sun.shadow;
     sh.bias = this.outdoor ? -0.00025 : -0.0004;
-    sh.normalBias = this.outdoor ? 0.025 : 0.03;
+    sh.normalBias = this.outdoor ? 0.04 : 0.03;
     if (this.post) {
-      this.post.setScale(this.aoRadius || 0.9);
+      this.post.setScale(this.aoRadius || 0.9, !this.outdoor);
       // bloom picks up light bulbs / annunciators only (HDR values above the threshold)
-      this.post.setBloom(this.outdoor ? { strength: this.dark ? 0.45 : 0.25, threshold: this.dark ? 1.25 : 1.7, radius: 0.45 }
+      this.post.setBloom(this.outdoor ? { strength: this.dark ? 0.4 : 0.16, threshold: this.dark ? 1.4 : 2.6, radius: 0.4 }
         : { strength: 0.16, threshold: 1.6, radius: 0.35 });
       this._updateAO();
     }
@@ -336,17 +338,63 @@ export class Viewer {
   setView(view, duration) {
     if (!view) return;
     const position = new THREE.Vector3(...view.position), target = new THREE.Vector3(...view.target);
-    // Views are composed for a wide stage: on a tall one, back away so the whole aircraft fits.
-    if (this.outdoor && this.camera.aspect < 1.1) {
+    const from = [position.clone(), target.clone()];
+    if (view.fit) this._fitView(position, target);
+    // Close-ups are composed for a wide stage: on a tall one, back away a little.
+    else if (this.outdoor && this.camera.aspect < 1.1) {
       const offset = position.clone().sub(target);
       const dist = Math.min(offset.length() * Math.min(2, 1.1 / this.camera.aspect), this.controls.maxDistance);
       position.copy(target).add(offset.setLength(dist));
     }
     this.flyTo(position, target, duration);
+    this._fitted = view.fit ? { position: from[0].toArray(), target: from[1].toArray(), fit: true } : null;
+  }
+
+  /** The free area changed (controls panel opened, window resized): reframe, unless the user has moved the camera. */
+  _refit() {
+    if (this._fitted && this.outdoor) this.setView(this._fitted, 0.6);
+  }
+
+  /**
+   * Keep the view direction but move `position` / `target` so the whole aircraft is centred and
+   * fills the part of the stage that no panel covers.
+   */
+  _fitView(position, target) {
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    if (!w || !h || !this.root) return;
+    if (!this._fitPoints) {
+      const pts = (this._fitPoints = []);
+      this.pickables.forEach((m) => {
+        const p = m.geometry.attributes.position;
+        for (let i = 0; i < p.count; i += Math.max(1, Math.floor(p.count / 60))) pts.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld));
+      });
+    }
+    const { right, bottom } = this.insetTarget || { right: 0, bottom: 0 };
+    const top = this.topInset || 0;
+    // px per unit of view-plane slope, and the half-size of the free area
+    const f = (h + bottom) / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const tx = Math.max(80, (w - right) / 2) * 0.93 / f, ty = Math.max(60, (h - bottom - top) / 2) * 0.93 / f;
+    const back = position.clone().sub(target).normalize();
+    const rightV = new THREE.Vector3(0, 1, 0).cross(back).normalize(), upV = back.clone().cross(rightV);
+    let dist = 1;
+    for (let pass = 0; pass < 4; pass++) {
+      const rel = this._fitPoints.map((p) => { const d = p.clone().sub(target); return [d.dot(rightV), d.dot(upV), d.dot(back)]; });
+      dist = Math.max(...rel.map(([x, y, z]) => z + Math.max(Math.abs(x) / tx, Math.abs(y) / ty)));
+      const sx = rel.map(([x, , z]) => x / (dist - z)), sy = rel.map(([, y, z]) => y / (dist - z));
+      if (pass < 3) {
+        target.addScaledVector(rightV, ((Math.max(...sx) + Math.min(...sx)) / 2) * dist)
+          .addScaledVector(upV, ((Math.max(...sy) + Math.min(...sy)) / 2) * dist);
+      }
+    }
+    dist = Math.min(dist, this.controls.maxDistance);
+    // the free area sits lower than the inset centre when something covers the top edge
+    target.addScaledVector(upV, (top / 2 / f) * dist);
+    position.copy(target).addScaledVector(back, dist);
   }
 
   flyTo(position, target, duration = 1.1, { arc = 0 } = {}) {
     this.tooltip.classList.remove('is-visible');
+    this._fitted = null;
     this.flight = {
       p0: this.camera.position.clone(), t0: this.controls.target.clone(),
       p1: position.clone(), t1: target.clone(), time: 0, duration, arc,
@@ -418,7 +466,7 @@ export class Viewer {
     }
   }
 
-  _cancelFlight() { this.flight = null; }
+  _cancelFlight() { this.flight = null; this._fitted = null; }
 
   // ------------------------------------------------------------------ internals
   setFov(deg) { this.camera.fov = deg; this.camera.updateProjectionMatrix(); }
@@ -439,7 +487,12 @@ export class Viewer {
   }
 
   /** Keep the visual center clear of overlay panels (px covered on the right / bottom). */
-  setInsets({ right = 0, bottom = 0 }) { this.insetTarget = { right, bottom }; }
+  setInsets({ right = 0, bottom = 0, top = 0 }) {
+    const was = this.insetTarget;
+    this.insetTarget = { right, bottom };
+    this.topInset = top;
+    if (!was || Math.abs(was.right - right) > 2 || Math.abs(was.bottom - bottom) > 2) this._refit();
+  }
 
   _resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
@@ -449,6 +502,7 @@ export class Viewer {
     this.camera.aspect = w / h;
     this._fitFov();
     this._applyInsets();
+    this._refit();
   }
 
   _applyInsets() {
@@ -538,10 +592,12 @@ export class Viewer {
         m.material.emissive.copy(m.userData.baseEmissive).lerp(color, k);
       });
     };
-    const pulse = 0.26 + 0.12 * Math.sin(time * 3.2);
+    // tint, don't paint over: the part's own detail stays visible (dark scenes need less)
+    const g = this.dark ? 0.4 : 0.75;
+    const pulse = (0.26 + 0.12 * Math.sin(time * 3.2)) * g;
     this.highlightSet.forEach((id) => { if (id !== this.selectedId && id !== this.hoverId) apply(id, this.colors.accent, pulse); });
-    if (this.selectedId) apply(this.selectedId, this.colors.accent, 0.42 + 0.16 * Math.sin(time * 3.2));
-    if (this.hoverId && this.hoverId !== this.selectedId) apply(this.hoverId, this.colors.hover, 0.38);
+    if (this.selectedId) apply(this.selectedId, this.colors.accent, (0.42 + 0.16 * Math.sin(time * 3.2)) * g);
+    if (this.hoverId && this.hoverId !== this.selectedId) apply(this.hoverId, this.colors.hover, 0.38 * g);
   }
 
   _applyIsolate() {
@@ -549,10 +605,10 @@ export class Viewer {
     this.partMeshes.forEach((meshes, id) => {
       const ghost = on && id !== this.selectedId;
       meshes.forEach((m) => {
-        const wantT = ghost || m.userData.baseOpacity < 1;
+        const wantT = ghost || m.userData.baseOpacity < 1 || m.userData.decal;
         if (m.material.transparent !== wantT) { m.material.transparent = wantT; m.material.needsUpdate = true; }
         m.material.opacity = ghost ? 0.08 : m.userData.baseOpacity;
-        m.material.depthWrite = !ghost;
+        m.material.depthWrite = !ghost && !m.userData.decal;
         m.castShadow = !ghost && !m.userData.bulb;
       });
     });
@@ -669,6 +725,7 @@ export class Viewer {
     }
     this.controls.update();
     if (this.bounds) this.camera.position.clamp(this.bounds.min, this.bounds.max);
+    this.camera.updateMatrixWorld(); // markers and pins project with this frame's camera, not the last one
     const above = this.camera.position.y > 0.05 && this.envGround;
     this.ground.visible = above;
     this._paintHighlights(now);

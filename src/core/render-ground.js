@@ -35,7 +35,7 @@ function concreteTextures(hi, anisotropy) {
   // per-slab tint
   for (let i = 0; i < TILE_SLABS; i++) {
     for (let j = 0; j < TILE_SLABS; j++) {
-      const k = (rand() - 0.5) * 18;
+      const k = (rand() - 0.5) * 9;
       c.fillStyle = `rgb(${185 + k},${183 + k},${177 + k * 0.9})`;
       c.fillRect(i * SLAB * ppm, j * SLAB * ppm, SLAB * ppm, SLAB * ppm);
       // soft blotches inside the slab
@@ -65,30 +65,21 @@ function concreteTextures(hi, anisotropy) {
   for (let i = 0; i < 7; i++) {
     const x = rand() * S, y = rand() * S, r = (0.3 + rand() * 0.9) * ppm;
     const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(40,36,32,0.12)');
-    g.addColorStop(0.7, 'rgba(40,36,32,0.05)');
+    g.addColorStop(0, 'rgba(40,36,32,0.07)');
+    g.addColorStop(0.7, 'rgba(40,36,32,0.03)');
     g.addColorStop(1, 'rgba(40,36,32,0)');
     c.fillStyle = g;
     c.beginPath(); c.ellipse(x, y, r, r * (0.5 + rand() * 0.5), rand() * 3, 0, Math.PI * 2); c.fill();
   }
-  // hairline cracks
-  c.strokeStyle = 'rgba(60,58,54,0.35)';
-  c.lineWidth = 1;
-  for (let i = 0; i < 10; i++) {
-    let x = rand() * S, y = rand() * S;
-    c.beginPath(); c.moveTo(x, y);
-    for (let k = 0; k < 8; k++) { x += (rand() - 0.5) * ppm * 0.6; y += (rand() - 0.5) * ppm * 0.6; c.lineTo(x, y); }
-    c.stroke();
-  }
   // expansion joints (sealant), drawn on the tile edges so they repeat seamlessly
   const jw = Math.max(2, ppm * 0.025);
-  c.fillStyle = 'rgba(48,46,44,0.9)';
+  c.fillStyle = 'rgba(70,68,65,0.6)';
   for (let i = 0; i <= TILE_SLABS; i++) {
     const p = i * SLAB * ppm;
     c.fillRect(p - jw / 2, 0, jw, S);
     c.fillRect(0, p - jw / 2, S, jw);
   }
-  c.fillStyle = 'rgba(48,46,44,0.25)';
+  c.fillStyle = 'rgba(70,68,65,0.12)';
   for (let i = 0; i <= TILE_SLABS; i++) {
     const p = i * SLAB * ppm;
     c.fillRect(p - jw * 2, 0, jw * 4, S);
@@ -171,7 +162,7 @@ function ribbon(points, width, y) {
     dx /= l; dz /= l;
     const nx = -dz * width / 2, nz = dx * width / 2;
     pos.push(p[0] + nx, y, p[1] + nz, p[0] - nx, y, p[1] - nz);
-    if (i < points.length - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    if (i < points.length - 1) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -211,13 +202,14 @@ export function createApron(renderer, { hi = true, stop = 15.2, radius = 420 } =
 
   // ---- markings
   const paint = (color) => new THREE.MeshStandardMaterial({
-    color, roughness: 0.7, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    color, roughness: 0.7, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false,
   });
   const yellow = paint('#e8b21c'), black = paint('#141414'), white = paint('#e9e9e4'), red = paint('#b8322a');
   const marks = [];
   const addLine = (pts, w, m, y, border = 0) => {
-    if (border) { const b = new THREE.Mesh(ribbon(pts, w + border * 2, y - 0.0005), black); marks.push(b); }
+    if (border) { const b = new THREE.Mesh(ribbon(pts, w + border * 2, y - 0.0005), black); b.renderOrder = 1; marks.push(b); }
     const l = new THREE.Mesh(ribbon(pts, w, y), m);
+    l.renderOrder = 2; // painted over its black border, never fighting it for depth
     marks.push(l);
   };
   // lead-in: from the taxilane at x = -48, a quarter arc onto the stand centreline (z = 0), then straight to the stop bar
@@ -238,14 +230,14 @@ export function createApron(renderer, { hi = true, stop = 15.2, radius = 420 } =
   for (const z of [-21, 21]) {
     for (let x = -36; x < stop + 12; x += 3) addLine([[x, z], [x + 1.8, z]], 0.12, white, 0.006);
   }
-  marks.forEach((m) => { m.receiveShadow = true; m.raycast = () => {}; m.renderOrder = 1; group.add(m); });
+  marks.forEach((m) => { m.receiveShadow = true; m.raycast = () => {}; group.add(m); });
 
   const base = { concrete: new THREE.Color('#ffffff'), yellow: yellow.color.clone(), white: white.color.clone(), red: red.color.clone() };
   return {
     group,
     setTheme(dark) {
       // dark theme: floodlit apron at blue hour — darker, slightly cool concrete
-      mat.color.copy(base.concrete).multiply(new THREE.Color(dark ? '#4f555e' : '#cfcfcc'));
+      mat.color.copy(base.concrete).multiply(new THREE.Color(dark ? '#4f555e' : '#e6e5e0'));
       mat.roughness = dark ? 0.8 : 0.92;
       yellow.color.copy(base.yellow).multiplyScalar(dark ? 0.75 : 1);
       white.color.copy(base.white).multiplyScalar(dark ? 0.6 : 1);

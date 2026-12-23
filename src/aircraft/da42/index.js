@@ -58,18 +58,18 @@ export default {
     return { root, systems };
   },
   camera: {
-    home: { position: [10.5, 4.6, -12], target: [-1.0, 1.0, 0] },
+    home: { position: [10.5, 4.6, -12], target: [-1.0, 1.0, 0], fit: true },
     views: {
-      'Three-quarter': { position: [10.5, 4.6, -12], target: [-1.0, 1.0, 0] },
-      Front: { position: [13, 1.5, 0], target: [0, 1.1, 0] },
-      Side: { position: [-1.3, 1.5, -16.5], target: [-1.3, 1.2, 0] },
-      Top: { position: [-1.29, 25, 0], target: [-1.3, 1.0, 0] },
-      Belly: { position: [2.5, -5, -6.5], target: [-0.8, 0.7, 0] },
+      'Three-quarter': { position: [10.5, 4.6, -12], target: [-1.0, 1.0, 0], fit: true },
+      Front: { position: [13, 1.5, 0], target: [0, 1.1, 0], fit: true },
+      Side: { position: [-1.3, 1.5, -16.5], target: [-1.3, 1.2, 0], fit: true },
+      Top: { position: [-1.3, 25, -0.02], target: [-1.3, 1.0, 0], fit: true },
+      Belly: { position: [2.5, -5, -6.5], target: [-0.8, 0.7, 0], fit: true },
       Tail: { position: [-12.5, 3.8, 6.5], target: [-4.0, 1.4, 0] },
       'Nose & canopy': { position: [6.2, 3.2, -4.6], target: [1.0, 1.2, 0] },
     },
     // A 13.4 m aircraft: closer zoom limits, nearer clip plane and tighter part focus than the 737.
-    limits: { minDistance: 1.2, maxDistance: 45, near: 0.1, fov: 38 },
+    limits: { minDistance: 1.2, maxDistance: 75, near: 0.1, fov: 38 },
     focus: { scale: 1.9, add: 0.9, min: 1.6, max: 18 },
   },
 };
