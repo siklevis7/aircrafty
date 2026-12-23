@@ -71,6 +71,7 @@ export function createWalkaround(root, { data, parts, aircraftId, viewer, onOpen
     go(0);
   }
 
+  let shownStop = -1;
   function render() {
     if (!active) return;
     const s = data.stations[state.current];
@@ -82,6 +83,7 @@ export function createWalkaround(root, { data, parts, aircraftId, viewer, onOpen
     const finished = allDone();
     viewer.setRouteState(state.current, done);
 
+    const keep = shownStop === state.current ? root.querySelector('.walk-body')?.scrollTop : 0;
     root.innerHTML = `
       <div class="walk-head">
         <div class="eyebrow">${esc(data.title)}</div>
@@ -133,7 +135,9 @@ export function createWalkaround(root, { data, parts, aircraftId, viewer, onOpen
     root.querySelector('[data-act="prev"]')?.addEventListener('click', () => go(state.current - 1));
     root.querySelector('[data-act="ok"]')?.addEventListener('click', checkAllAndNext);
     root.querySelectorAll('[data-act="restart"]').forEach((el) => el.addEventListener('click', restart));
-    root.querySelector('.walk-stop.is-current')?.scrollIntoView({ block: 'nearest' });
+    // a new stop opens at its checklist; ticking an item keeps the list where it was
+    if (keep) root.querySelector('.walk-body').scrollTop = keep;
+    shownStop = state.current;
   }
 
   return {

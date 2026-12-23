@@ -27,7 +27,11 @@
 .tr-enginestart-grid { display: grid; grid-template-columns: minmax(300px, 340px) minmax(360px, 1fr) minmax(290px, 360px); gap: 18px; align-items: start; }
 @container (max-width: 1180px) {
   .tr-enginestart-grid { grid-template-columns: minmax(300px, 340px) minmax(360px, 1fr); }
-  .tr-enginestart-coach { grid-column: 1 / -1; display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+  .tr-enginestart-coach { grid-column: 1 / -1; display: grid !important; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto 1fr; gap: 10px 18px; }
+  .tr-enginestart-cues { grid-row: 3; }
+  .tr-enginestart-phases { grid-column: 1; grid-row: 4 / span 2; }
+  .tr-enginestart-coach > .tr-enginestart-cardtitle:not(:first-child) { grid-column: 2; grid-row: 4; }
+  .tr-enginestart-log { grid-column: 2; grid-row: 5; align-self: start; }
   .tr-enginestart-coach > .tr-enginestart-cardtitle:first-child, .tr-enginestart-now, .tr-enginestart-cues { grid-column: 1 / -1; }
 }
 .tr-enginestart-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -41,7 +45,7 @@
 .tr-enginestart-panelname { font: 600 10.5px/1 var(--font-display); letter-spacing: .18em; text-transform: uppercase; text-align: center; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.18); margin-bottom: 8px; }
 .tr-enginestart-panelhint { margin: 6px 0 0; font-size: 11.5px; line-height: 1.35; color: rgba(241,243,242,.7); text-align: center; }
 .tr-enginestart-ductrow { display: flex; align-items: center; gap: 12px; justify-content: center; margin-bottom: 6px; }
-.tr-enginestart-duct { width: 120px; height: 112px; flex: none; }
+.tr-enginestart-duct { width: 120px; height: 118px; flex: none; }
 .tr-enginestart-ductinfo { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 .tr-enginestart-ductinfo b { font: 600 12px/1 var(--font-display); letter-spacing: .14em; text-transform: uppercase; }
 .tr-enginestart-ductinfo i { font: normal 600 14px var(--font-mono); }
@@ -185,5 +189,7 @@
 
 @container (max-width: 700px) {
   .tr-enginestart-grid, .tr-enginestart-coach { grid-template-columns: minmax(0, 1fr); }
+  .tr-enginestart-coach { grid-template-rows: none; }
+  .tr-enginestart-coach > :is(.tr-enginestart-cues, .tr-enginestart-phases, .tr-enginestart-cardtitle, .tr-enginestart-log):not(:first-child) { grid-column: 1; grid-row: auto; }
 }
 @media (max-width: 820px) { .tr-enginestart-root { padding: 18px 16px 28px; } }

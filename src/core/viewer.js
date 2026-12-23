@@ -417,11 +417,27 @@ export class Viewer {
     this.clearRoute();
     if (!points?.length) return;
     const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0.03, z)), true, 'centripetal');
-    const geom = new THREE.BufferGeometry().setFromPoints(curve.getPoints(points.length * 24));
-    const line = new THREE.Line(geom, new THREE.LineDashedMaterial({
-      color: this.colors.accent, dashSize: 0.6, gapSize: 0.45, transparent: true, opacity: 0.9,
+    // painted dashes with a real width: 1px GL lines break up into specks in the distance
+    const DASH = 0.6, GAP = 0.45, HALF = 0.035, SEG = 4;
+    curve.arcLengthDivisions = points.length * 48;
+    const len = curve.getLength(), n = Math.max(1, Math.round(len / (DASH + GAP)));
+    const pos = [], idx = [];
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k <= SEG; k++) {
+        const u = Math.min(1, (i + (k / SEG) * (DASH / (DASH + GAP))) / n);
+        const p = curve.getPointAt(u), t = curve.getTangentAt(u);
+        const v = pos.length / 3;
+        pos.push(p.x - t.z * HALF, p.y, p.z + t.x * HALF, p.x + t.z * HALF, p.y, p.z - t.x * HALF);
+        if (k < SEG) idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+      }
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geom.setIndex(idx);
+    const line = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({
+      color: this.colors.accent, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false,
     }));
-    line.computeLineDistances();
+    line.renderOrder = 3; // above the apron paint
     line.raycast = () => {};
     this.routeLine = line;
     this.scene.add(line);

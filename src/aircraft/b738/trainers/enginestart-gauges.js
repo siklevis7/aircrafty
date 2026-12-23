@@ -86,7 +86,7 @@ export function ductGauge(cls) {
   }).join('');
   const ptr = (k) => { const tr = k === "L" ? r - 25 : r - 36; return `<g data-p="${k}"><path d="M${cx - 2.6} ${cy} L${cx} ${cy - r + 6} L${cx + 2.6} ${cy} Z" class="${P}g-ptr"/>
     <circle cx="${cx}" cy="${cy - tr}" r="5.5" class="${P}g-ptrtag"/><text x="${cx}" y="${cy - tr + 3}" text-anchor="middle" class="${P}g-ptrl">${k}</text></g>`; };
-  const svg = `<svg class="${cls}" viewBox="0 0 120 112" role="img" aria-label="Duct pressure gauge">
+  const svg = `<svg class="${cls}" viewBox="0 0 120 118" role="img" aria-label="Duct pressure gauge">
     <circle cx="${cx}" cy="${cy}" r="${r + 7}" class="${P}g-bezel"/><circle cx="${cx}" cy="${cy}" r="${r + 2}" class="${P}g-face"/>
     ${ticks}
     <text x="${cx}" y="${cy + 20}" text-anchor="middle" class="${P}g-cap">DUCT</text>

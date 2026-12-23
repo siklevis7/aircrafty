@@ -81,13 +81,14 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 * { scrollbar-color: var(--line-strong) transparent; }
-html, body { height: 100%; margin: 0; }
+html { overflow: hidden; }
+html, body { height: 100%; margin: 0; } /* clip: focus and scrollIntoView can't shift the page */
 body {
   background: var(--bg);
   color: var(--ink);
   font: 15px/1.5 var(--font-body);
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
+  overflow: clip;
 }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -488,6 +489,8 @@ body[data-mode='failures'] .specs { display: none; }
 .fail-light { font: 600 10.5px/1.15 var(--font-display); letter-spacing: 0.07em; text-transform: uppercase; padding: 4px 6px; border-radius: 4px; }
 .fail-light--amber, .fail-light--mc { background: var(--ann-amber); color: #1d1300; box-shadow: 0 0 10px -3px var(--ann-amber); }
 .fail-light--mc { font-weight: 700; }
+.fail-light--red { background: var(--ann-red); color: #fff; box-shadow: 0 0 10px -3px var(--ann-red); }
+.fail-light--green { background: var(--ann-green, #169a5b); color: #fff; }
 .fail-light--blue { background: var(--ann-blue); color: #fff; }
 .fail-none { font-size: 13px; color: var(--muted); }
 .fail-effects { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -622,10 +625,10 @@ body.has-selection .schem { padding-right: calc(var(--info-w) + 36px); }
 .schem-svg .lbl.faint { fill: var(--muted); font-size: 11.5px; letter-spacing: 0.14em; }
 .schem-svg .sub { font: 500 12px var(--font-mono); fill: var(--muted); }
 .schem-svg .st { font: 600 10.5px var(--font-mono); fill: var(--muted); }
-.schem-svg .nd.is-on .st { fill: var(--c); }
+.schem-svg .nd.is-on .st { fill: color-mix(in srgb, var(--c) 55%, var(--ink)); }
 .schem-svg .st-alert { fill: var(--ann-red) !important; }
 /* labels sitting outside their shape get a halo so flow lines don't strike through them */
-.schem-svg :is(.nd-pump, .nd-valve, .nd-bus, .nd-label) text { paint-order: stroke; stroke: var(--surface-solid); stroke-width: 5px; stroke-linejoin: round; }
+.schem-svg :is(.nd-pump, .nd-valve, .nd-bus, .nd-label):not(.is-inside) text { paint-order: stroke; stroke: var(--surface-solid); stroke-width: 5px; stroke-linejoin: round; }
 .schem-svg .mid { text-anchor: middle; }
 .schem-svg .end { text-anchor: end; }
 .schem-svg .nd.has-part, .schem-svg .nd.is-ctrl { cursor: pointer; }
@@ -633,7 +636,7 @@ body.has-selection .schem { padding-right: calc(var(--info-w) + 36px); }
 .schem-svg .nd.is-ctrl.is-on .shape { stroke-dasharray: none; }
 .schem-svg .nd:hover .shape { stroke: var(--hover); stroke-width: 2.5; }
 .schem-svg .nd-annun .shape { fill: #2a2418; stroke: #5a4a20; }
-.schem-svg .nd-annun .lbl { fill: rgba(255,190,60,0.45); }
+.schem-svg .nd-annun .lbl { fill: rgba(255,190,60,0.62); }
 .schem-svg .nd-annun.is-on .shape { fill: #ffb000; stroke: #ffb000; }
 .schem-svg .nd-annun.is-on .lbl { fill: #1d1300; }
 .schem-svg .nd.is-hl .shape { stroke: var(--accent); stroke-width: 3.5; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent)); }

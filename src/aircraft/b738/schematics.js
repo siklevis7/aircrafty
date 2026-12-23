@@ -141,7 +141,7 @@ const electrical = {
 };
 
 // ================================================================== FUEL
-const fpump = (id, label, x, key) => ({ id, kind: 'pump', label, x, y: 420, r: 22, active: (c) => c.fuel.pumps[id], part: id.startsWith('ctr') ? 'sys-fuel-center' : 'sys-fuel-pumps', control: { key, type: 'toggle' } });
+const fpump = (id, label, x, key) => ({ id, kind: 'pump', inside: true, label, x, y: 420, r: 22, active: (c) => c.fuel.pumps[id], part: id.startsWith('ctr') ? 'sys-fuel-center' : 'sys-fuel-pumps', control: { key, type: 'toggle' } });
 const fuel = {
   id: 'fuel', category: 'sys-fuel', title: 'Fuel', color: 'fuel',
   intro: 'Three tanks with two AC boost pumps each. Each main tank normally feeds its own engine, and the crossfeed valve joins the two sides. Click a pump or the crossfeed valve.',
@@ -150,9 +150,9 @@ const fuel = {
     { id: 'apu', kind: 'source', label: 'APU', x: 420, y: 90, w: 160, h: 60, active: (c) => c.fuel.apuFeed, part: 'sys-fuel-apu', status: (c) => (c.s.apu ? 'RUNNING' : 'OFF') },
     { id: 'eng2', kind: 'source', label: 'ENGINE 2', x: 770, y: 90, w: 170, h: 60, active: (c) => c.fuel.eng2Feed, part: 'sys-fuel-suction', status: (c) => (c.s['fail.eng2'] ? 'FAILED' : !c.s.engines ? 'NOT RUNNING' : c.fuel.eng2Suction ? 'SUCTION FEED' : c.fuel.rightSrc === 'ctr' ? 'FED FROM CENTER' : c.fuel.rightSrc === 'xfeed' ? 'VIA CROSSFEED' : 'FED FROM MAIN 2') },
     { id: 'xfeed', kind: 'valve', label: 'CROSSFEED', x: 500, y: 260, orient: 'h', active: (c) => c.fuel.xfeed, part: 'sys-fuel-xfeed', control: { key: 'sw.fuel.xfeed', type: 'toggle' } },
-    { id: 'tank1', kind: 'tank', label: 'MAIN TANK 1', sub: '3,900 kg', x: 60, y: 330, w: 250, h: 130, active: (c) => c.fuel.leftSrc === 'main1', part: 'sys-fuel-tanks' },
-    { id: 'tankC', kind: 'tank', label: 'CENTER TANK', sub: '6,200 kg', x: 375, y: 330, w: 250, h: 130, active: (c) => c.fuel.leftSrc === 'ctr' || c.fuel.rightSrc === 'ctr', part: 'sys-fuel-center' },
-    { id: 'tank2', kind: 'tank', label: 'MAIN TANK 2', sub: '3,900 kg', x: 690, y: 330, w: 250, h: 130, active: (c) => c.fuel.rightSrc === 'main2', part: 'sys-fuel-tanks' },
+    { id: 'tank1', kind: 'tank', label: 'MAIN TANK 1', sub: '3,900 kg', x: 60, y: 330, w: 250, h: 160, active: (c) => c.fuel.leftSrc === 'main1', part: 'sys-fuel-tanks' },
+    { id: 'tankC', kind: 'tank', label: 'CENTER TANK', sub: '6,200 kg', x: 375, y: 330, w: 250, h: 160, active: (c) => c.fuel.leftSrc === 'ctr' || c.fuel.rightSrc === 'ctr', part: 'sys-fuel-center' },
+    { id: 'tank2', kind: 'tank', label: 'MAIN TANK 2', sub: '3,900 kg', x: 690, y: 330, w: 250, h: 160, active: (c) => c.fuel.rightSrc === 'main2', part: 'sys-fuel-tanks' },
     fpump('aft1', 'AFT 1', 120, 'sw.fuel.aft1'),
     fpump('fwd1', 'FWD 1', 230, 'sw.fuel.fwd1'),
     fpump('ctrl', 'CTR L', 440, 'sw.fuel.ctrl'),

@@ -83,7 +83,7 @@ export function mountRunway(root) {
     }
     // Runway
     svgEl('rect', { x: G.rwA, y: Y0, width: G.rwB - G.rwA, height: H, class: 'tr-perf-rwy' }, svg);
-    for (let x = G.thr + 70; x < G.rwB - 60; x += 38) svgEl('line', { x1: x, x2: x + 20, y1: YC, y2: YC, class: 'tr-perf-cl' }, svg);
+    for (let x = G.thr + 70; x < G.rwB - 76; x += 38) svgEl('line', { x1: x, x2: x + 20, y1: YC, y2: YC, class: 'tr-perf-cl' }, svg);
     // Threshold piano keys
     for (let i = 0; i < 6; i++) {
       svgEl('rect', { x: G.thr + 6, y: Y0 + 6 + i * 10, width: 26, height: 5, class: 'tr-perf-mark' }, svg);

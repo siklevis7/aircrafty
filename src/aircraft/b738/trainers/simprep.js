@@ -141,7 +141,7 @@ function buildScene(svg, sc) {
       el('ellipse', { cx: cx + r * 0.3, cy: cy - r * 0.12, rx: r * 0.55, ry: r * 0.26 }, cl);
     });
     el('line', { x1: 0, x2: 1000, y1: GROUND - 160, y2: GROUND - 160, class: 'tr-simprep-level' }, svg);
-    const lt = el('text', { x: 10, y: GROUND - 166, class: 'tr-simprep-marktext' }, svg);
+    const lt = el('text', { x: 110, y: GROUND - 166, class: 'tr-simprep-marktext' }, svg);
     lt.textContent = 'CLEARED LEVEL';
   }
 
@@ -153,7 +153,10 @@ function buildScene(svg, sc) {
   if (S.glide) {
     const [[x1, h1], [x2, h2]] = S.glide;
     el('line', { x1, y1: GROUND - h1, x2, y2: GROUND - h2, class: 'tr-simprep-glide' }, svg);
-    const gt = el('text', { x: x1 + 14, y: GROUND - h1 + 22, class: 'tr-simprep-marktext' }, svg);
+    // above the line and clear of the aircraft's starting position
+    const gx = Math.max(110, x1 + 110);
+    const gy = GROUND - (h1 + ((h2 - h1) * (gx - x1)) / (x2 - x1)) - 7;
+    const gt = el('text', { x: gx, y: gy, class: 'tr-simprep-marktext' }, svg);
     gt.textContent = 'GLIDE PATH';
   }
 
@@ -192,7 +195,7 @@ function buildScene(svg, sc) {
     parts.fail.style.display = 'none';
     parts.fire.style.display = 'none';
     parts.rev.style.display = 'none';
-    const it = el('text', { x: 0, y: 18, 'text-anchor': 'middle', class: 'tr-simprep-intruder-tag' }, ig);
+    const it = el('text', { x: 14, y: 18, 'text-anchor': 'end', class: 'tr-simprep-intruder-tag' }, ig);
     it.textContent = 'TRAFFIC';
     intruder = ig;
   }
@@ -200,7 +203,7 @@ function buildScene(svg, sc) {
   const acWrap = el('g', {}, svg);
   const ac = buildAircraft(acWrap);
   const tags = el('g', { class: 'tr-simprep-tags' }, svg);
-  const notScale = el('text', { x: 992, y: 352, 'text-anchor': 'end', class: 'tr-simprep-ns' }, svg);
+  const notScale = el('text', { x: 8, y: 352, class: 'tr-simprep-ns' }, svg);
   notScale.textContent = 'SIDE VIEW · NOT TO SCALE';
   return { acWrap, ac, tags, trail, ghost, intruder };
 }

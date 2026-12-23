@@ -55,7 +55,7 @@ export const walkaround = {
       ],
     },
     {
-      id: 'right-wing-root', title: 'Right wing root, pack & lower fuselage', at: [5, 5.6], look: [3, 1.6, 2.2],
+      id: 'right-wing-root', title: 'Right wing root, pack & lower fuselage', at: [8.4, 3.3], look: [2.8, 1.6, 2.3],
       parts: ['wing-body-fairing', 'landing-lights', 'runway-turnoff-lights', 'krueger-flaps', 'vhf-antennas', 'tcas-antennas'],
       items: [
         'Landing and runway turnoff lights undamaged',
@@ -190,7 +190,7 @@ export const walkaround = {
       ],
     },
     {
-      id: 'left-wing-root', title: 'Left wing root, pack & lower fuselage', at: [5, -5.6], look: [3, 1.6, -2.2],
+      id: 'left-wing-root', title: 'Left wing root, pack & lower fuselage', at: [8.4, -3.3], look: [2.8, 1.6, -2.3],
       parts: ['wing-body-fairing', 'landing-lights', 'runway-turnoff-lights', 'krueger-flaps', 'beacon-lights'],
       items: [
         'Landing and runway turnoff lights undamaged',

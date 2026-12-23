@@ -312,9 +312,9 @@ export function mountCabin(el, sh, ctx) {
       <rect x="250" y="${sy(16000)}" width="60" height="${sy(10000) - sy(16000)}" class="${P}zone ${P}zone-warning"/>
       <rect x="250" y="${sy(10000)}" width="60" height="${sy(8000) - sy(10000)}" class="${P}zone ${P}zone-caution"/>
       ${[0, 2000, 4000, 6000, 8000, 10000, 12000, 14000, 16000].map((a) => `<line x1="240" y1="${sy(a)}" x2="320" y2="${sy(a)}" class="${P}grid"/><text x="232" y="${sy(a) + 4}" text-anchor="end" class="${P}axis">${a.toLocaleString()}</text>`).join('')}
-      <line x1="250" y1="${sy(10000)}" x2="560" y2="${sy(10000)}" class="${P}limline"/><text x="330" y="${sy(10000) - 6}" class="${P}tiny">10,000 ft: horn (and CABIN ALTITUDE light)</text>
-      <line x1="250" y1="${sy(14000)}" x2="560" y2="${sy(14000)}" class="${P}crossline"/><text x="330" y="${sy(14000) - 6}" class="${P}tiny">≈14,000 ft: passenger masks deploy</text>
-      <text x="330" y="${sy(8000) + 4}" class="${P}tiny">≈8,000 ft: typical maximum cabin altitude in normal operation</text>
+      <line x1="250" y1="${sy(10000)}" x2="560" y2="${sy(10000)}" class="${P}limline"/><text x="330" y="${sy(10000) - 6}" class="${P}tiny" style="font-size:15px">10,000 ft: horn (and CABIN ALTITUDE light)</text>
+      <line x1="250" y1="${sy(14000)}" x2="560" y2="${sy(14000)}" class="${P}crossline"/><text x="330" y="${sy(14000) - 6}" class="${P}tiny" style="font-size:15px">≈14,000 ft: passenger masks deploy</text>
+      <text x="330" y="${sy(8000) + 4}" class="${P}tiny" style="font-size:15px">≈8,000 ft: typical maximum in normal flight</text>
       <path d="M244 ${sy(st.cab)} l-14 -8 v16z" class="${P}cabptr ${warn ? `${P}cabptr-bad` : ''}"/>
       <text x="80" y="${sy(st.cab) + 6}" class="${P}cabval ${warn ? `${P}cabval-bad` : ''}">${st.cab.toLocaleString()} ft</text>`;
   }

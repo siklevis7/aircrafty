@@ -108,7 +108,7 @@ export function createPFD(canvas) {
     if (ra < 2500 && !s.onGround) txt(g, String(Math.round(ra / (ra > 100 ? 10 : 5)) * (ra > 100 ? 10 : 5)), cx, cy + ah - 18, C.white, 15, 'center', 700);
 
     // ---------------- speed tape ----------------
-    const tx = 22, tw = 62, ty = cy - 150, th = 300;
+    const tx = 22, tw = 62, ty = cy - 138, th = 276;
     g.save();
     g.fillStyle = '#1a2129'; g.fillRect(tx, ty, tw, th);
     g.beginPath(); g.rect(tx, ty, tw, th); g.clip();

@@ -117,7 +117,7 @@ meta.schematics.push({
   id: 'da42-ice', category: 'da42sys-ice', title: 'Ice Protection', color: 'ice',
   intro: 'TKS fluid flows from the tank through a filter to the metering pump, then to proportioning units that feed the porous leading-edge panels and the propeller slinger rings. A separate pump sprays the windshield. Pitot heat is electric. Click the switches, the windshield button or the icing conditions.',
   nodes: [
-    { id: 'tank', kind: 'tank', label: 'TKS FLUID TANK', x: 40, y: 24, w: 200, h: 70, part: 'da42sys-ice-tank', active: (c) => I(c).fluid > 0,
+    { id: 'tank', kind: 'tank', info: true, label: 'TKS FLUID TANK', x: 40, y: 24, w: 200, h: 70, part: 'da42sys-ice-tank', active: (c) => I(c).fluid > 0,
       status: (c) => `${fmt1(I(c).fluid)} L${I(c).flow ? ` · ${fmt1(I(c).endurance)} h` : ''}` },
     { id: 'filter', kind: 'box', label: 'FILTER', x: 290, y: 36, w: 140, h: 46, part: 'da42sys-ice-tank', active: (c) => I(c).pumping || I(c).windRun },
     { id: 'meter', kind: 'box', label: 'METERING PUMPS', x: 460, y: 36, w: 200, h: 46, part: 'da42sys-ice-pumps', active: (c) => I(c).pumping,

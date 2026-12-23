@@ -142,7 +142,7 @@ export default {
       { id: 'wvR', kind: 'valve', label: 'R WING VALVE', x: 670, y: 170, orient: 'v', active: (c) => c.antiice.wingR, part: 'sys-ai-wing' },
       { id: 'slatL', kind: 'box', label: 'L WING · 3 INBD SLATS', x: 240, y: 230, w: 180, h: 40, active: (c) => c.antiice.wingL, part: 'sys-ai-wing' },
       { id: 'slatR', kind: 'box', label: 'R WING · 3 INBD SLATS', x: 580, y: 230, w: 180, h: 40, active: (c) => c.antiice.wingR, part: 'sys-ai-wing' },
-      { id: 'wsw', kind: 'box', label: 'WING ANTI-ICE', x: 430, y: 160, w: 140, h: 44, active: (c) => c.s['sw.wingai'], part: 'sys-ai-wing', control: { key: 'sw.wingai', type: 'toggle', on: 'ON', off: 'OFF' } },
+      { id: 'wsw', kind: 'box', label: 'WING ANTI-ICE', x: 443, y: 160, w: 114, h: 44, active: (c) => c.s['sw.wingai'], part: 'sys-ai-wing', control: { key: 'sw.wingai', type: 'toggle', on: 'ON', off: 'OFF' } },
       // ---- electrical
       { id: 'tb1', kind: 'bus', label: 'AC TRANSFER BUS 1', x: 30, y: 340, w: 440, active: (c) => c.elec.tbus1, part: 'sys-ai-window' },
       { id: 'tb2', kind: 'bus', label: 'AC TRANSFER BUS 2', x: 530, y: 340, w: 440, active: (c) => c.elec.tbus2, part: 'sys-ai-window' },

@@ -62,7 +62,7 @@ export function createSchematicView(root, { schematics, scenario = [], systems, 
       return { ln, p };
     });
     nodeEls = current.nodes.map((n) => {
-      const g = el('g', { class: `nd nd-${n.kind} z-${zoneOf(current, n.x + (n.w || 0) / 2)}${n.control ? ' is-ctrl' : ''}${n.part ? ' has-part' : ''}`, 'data-id': n.id }, gNodes);
+      const g = el('g', { class: `nd nd-${n.kind} z-${zoneOf(current, n.x + (n.w || 0) / 2)}${n.control ? ' is-ctrl' : ''}${n.part ? ' has-part' : ''}${n.inside ? ' is-inside' : ''}`, 'data-id': n.id }, gNodes);
       if (n.part) g.dataset.part = n.part;
       const title = el('title', {}, g);
       title.textContent = n.control ? `${n.label.replace(/\n/g, ' ')} · click to operate` : `${n.label.replace(/\n/g, ' ')} · click for details`;
@@ -71,7 +71,7 @@ export function createSchematicView(root, { schematics, scenario = [], systems, 
         el('rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: 10, class: 'shape' }, g);
         parts.label = el('text', { x: n.x + 12, y: n.y + 20, class: 'lbl' }, g);
         if (n.sub) { const t = el('text', { x: n.x + n.w - 12, y: n.y + 20, class: 'sub end' }, g); t.textContent = n.sub; }
-        if (n.status) parts.status = el('text', { x: n.x + 12, y: n.y + n.h - 8, class: 'st st-alert' }, g);
+        if (n.status) parts.status = el('text', { x: n.x + 12, y: n.y + n.h - 8, class: n.info ? 'st' : 'st st-alert' }, g);
       } else if (n.kind === 'pump') {
         const r = n.r || 30;
         el('circle', { cx: n.x, cy: n.y, r, class: 'shape' }, g);

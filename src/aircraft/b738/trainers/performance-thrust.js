@@ -57,9 +57,9 @@ export function mountThrust(root) {
     svg.innerHTML = '';
     svgEl('rect', { x: 0, y: 0, width: 1000, height: 380, class: 'tr-perf-bg' }, svg);
     svgEl('line', { x1: X(TF), x2: X(TF), y1: P.y0, y2: P.y1, class: 'tr-perf-guide' }, svg);
-    svgEl('text', { x: X(TF) + 6, y: P.y1 - 8, class: 'tr-perf-small' }, svg, 'FLAT-RATE TEMPERATURE');
+    svgEl('text', { x: X(TF) + 6, y: Y(1.06), class: 'tr-perf-small' }, svg, 'FLAT-RATE TEMPERATURE');
     svgEl('text', { x: X(0.12), y: Y(1.06), class: 'tr-perf-small' }, svg, 'FLAT-RATED: CONSTANT THRUST');
-    svgEl('text', { x: X(0.84), y: Y(0.55), 'text-anchor': 'middle', class: 'tr-perf-small' }, svg, 'EGT-LIMITED: THRUST FALLS');
+    svgEl('text', { x: X(0.84), y: Y(0.2), 'text-anchor': 'middle', class: 'tr-perf-small' }, svg, 'EGT-LIMITED: THRUST FALLS');
     // axes
     svgEl('line', { x1: P.x0, x2: P.x1, y1: P.y1, y2: P.y1, class: 'tr-perf-axis' }, svg);
     svgEl('line', { x1: P.x0, x2: P.x0, y1: P.y0, y2: P.y1, class: 'tr-perf-axis' }, svg);

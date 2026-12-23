@@ -39,6 +39,7 @@ export function createTraining(sidebar, stage, { trainers, ctx, aircraftId }) {
     currentId = t.id;
     store.set(key, currentId);
     stage.innerHTML = '';
+    stage.scrollTop = 0;
     const host = document.createElement('div');
     host.className = 'trainer-host';
     host.dataset.trainer = t.id;
