@@ -184,7 +184,7 @@
   transition: border-color 0.15s, color 0.15s;
 }
 .tr-simprep-btn svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
-.tr-simprep-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tr-simprep-btn:hover { border-color: var(--accent); color: var(--accent-text); }
 .tr-simprep-play { width: 44px; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .tr-simprep-play:hover { color: var(--accent-ink); filter: brightness(1.06); }
 .tr-simprep-play .i-pause { display: none; }
@@ -232,9 +232,9 @@
 .st-body { display: grid; gap: 4px; min-width: 0; }
 .st-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .st-top .who { font: 700 10px/1 var(--font-display); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; padding: 3px 6px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--ink-2); }
-.who--pf { color: var(--accent) !important; border-color: var(--accent) !important; }
+.who--pf { color: var(--accent-text) !important; border-color: var(--accent) !important; }
 .who--pm { color: var(--ann-blue) !important; border-color: var(--ann-blue) !important; }
-.who--capt { color: var(--accent) !important; border-color: var(--accent) !important; }
+.who--capt { color: var(--accent-text) !important; border-color: var(--accent) !important; }
 .who--aural { color: var(--ann-red) !important; border-color: var(--ann-red) !important; }
 .st-top q { font: 700 12.5px/1.2 var(--font-mono); color: var(--ink); quotes: '“' '”'; }
 .st-dec { font: 700 9.5px/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ann-amber); border: 1px solid var(--ann-amber); border-radius: 4px; padding: 3px 5px; }

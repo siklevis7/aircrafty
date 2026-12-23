@@ -97,10 +97,11 @@ export function createDock(root, { schema, systems }) {
   head.className = 'dock-handle';
   head.innerHTML = '<span>Controls</span><span class="dock-chev" aria-hidden="true"></span>';
   head.setAttribute('aria-expanded', 'true');
-  head.addEventListener('click', () => {
-    const collapsed = root.classList.toggle('is-collapsed');
+  const setCollapsed = (collapsed) => {
+    root.classList.toggle('is-collapsed', collapsed);
     head.setAttribute('aria-expanded', String(!collapsed));
-  });
+  };
+  head.addEventListener('click', () => setCollapsed(!root.classList.contains('is-collapsed')));
   root.append(head, body);
 
   const sync = () => syncers.forEach((f) => f());
@@ -113,6 +114,7 @@ export function createDock(root, { schema, systems }) {
   let last = '';
   return {
     sync,
+    setCollapsed,
     tick() {
       for (const [el, key] of readoutEls) {
         const v = systems.readout(key);

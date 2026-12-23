@@ -5,7 +5,7 @@
 .tr-fmc-head h2 span { font-size: 0.5em; color: var(--muted); letter-spacing: 0.14em; margin-left: 8px; vertical-align: middle; }
 .tr-fmc-head p { margin: 0; max-width: 64ch; color: var(--ink-2); font-size: 14px; line-height: 1.45; }
 .tr-fmc-btn { border: 1px solid var(--line-strong); background: var(--surface-solid); border-radius: 8px; padding: 8px 14px; font: 600 13px/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
-.tr-fmc-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tr-fmc-btn:hover { border-color: var(--accent); color: var(--accent-text); }
 
 .tr-fmc-main { display: grid; grid-template-columns: minmax(380px, 560px) minmax(0, 1fr); gap: 26px; align-items: start; }
 .tr-fmc-cduwrap { position: relative; width: 100%; }
@@ -95,7 +95,7 @@
 .tr-fmc-flight, .tr-fmc-about { grid-column: 1 / -1; }
 .tr-fmc-cardhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .tr-fmc-card h3 { margin: 0; font: 700 16px/1.15 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
-.tr-fmc-tag { font: 600 10.5px/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 4px 7px; border-radius: 5px; }
+.tr-fmc-tag { font: 600 10.5px/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-text); background: var(--accent-soft); padding: 4px 7px; border-radius: 5px; }
 .tr-fmc-dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 10px 0 8px; font-size: 13.5px; }
 .tr-fmc-dl dt { font: 600 11px/1.6 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .tr-fmc-dl dd { margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--ink); }
@@ -110,7 +110,7 @@
 .tr-fmc-steps li.is-done { color: var(--ink-2); }
 .tr-fmc-steps li p { margin: 5px 0 2px; padding: 7px 9px; border-radius: 7px; background: var(--accent-soft); font-size: 12.5px; color: var(--ink); }
 .tr-fmc-chk { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); font: 700 11px/1 var(--font-mono); }
-.tr-fmc-steps li.is-cur .tr-fmc-chk { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tr-fmc-steps li.is-cur .tr-fmc-chk { border-color: var(--accent); color: var(--accent-text); box-shadow: 0 0 0 3px var(--accent-soft); }
 .tr-fmc-steps li.is-done .tr-fmc-chk { background: var(--ann-green); border-color: transparent; color: #fff; }
 .tr-fmc-steps li.tr-fmc-allok { display: block; padding: 10px 12px; border-radius: 9px; background: color-mix(in srgb, var(--ann-green) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ann-green) 45%, transparent); color: var(--ink); }
 .tr-fmc-steps li.tr-fmc-allok b { color: var(--ann-green); font: 700 13px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; }

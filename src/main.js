@@ -34,9 +34,14 @@ systemDark.addEventListener('change', applySceneTheme);
 const MODE_HASH = { explore: '', walkaround: '#walkaround', flightdeck: '#flightdeck', systems: '#systems', failures: '#failures', cabin: '#cabin', training: '#training' };
 const modeFromHash = () => Object.keys(MODE_HASH).find((m) => MODE_HASH[m] && MODE_HASH[m] === location.hash) || 'explore';
 
+// On narrow screens the sidebar is a drawer over the stage.
+const narrow = window.matchMedia('(max-width: 820px)');
+const isNarrow = () => narrow.matches;
+const closeDrawer = () => { if (isNarrow()) document.body.classList.add('sidebar-collapsed'); };
+
 // ---------------------------------------------------------------- boot
 async function boot() {
-  if (window.innerWidth <= 820) document.body.classList.add('sidebar-collapsed');
+  closeDrawer();
   const select = $('#aircraft');
   aircraftRegistry.forEach((a) => select.add(new Option(a.name, a.id)));
   const more = new Option('More aircraft coming…', '');
@@ -113,7 +118,7 @@ async function boot() {
     updateInsets();
   }
   function updateInsets() {
-    const wide = window.innerWidth > 820;
+    const wide = !isNarrow();
     const right = selected && wide ? $('#info').offsetWidth + 32 : 0;
     const bottom = $('#dock').offsetHeight * 0.85;
     viewer?.setInsets({ right, bottom });
@@ -149,7 +154,7 @@ async function boot() {
     viewer.setPaused(!ds.root);
     index = createIndex($('#index'), {
       categories: ds.categories, parts: ds.parts, progress: ds.progress,
-      onSelect: (id) => select3d(id),
+      onSelect: (id) => { closeDrawer(); select3d(id); },
       onFilter: (fn) => { if (mode !== 'walkaround') viewer.setMarkerFilter(fn); },
     });
     panel = createPanel($('#info'), {
@@ -163,11 +168,10 @@ async function boot() {
     updateProgress();
     renderViews();
     if (fly && ds.root) {
-      const V = viewer.camera.position.constructor;
       if (key === 'flightdeck') {
         viewer.camera.position.set(...ds.camera.home.position);
         viewer.controls.target.set(...ds.camera.home.target);
-      } else viewer.flyTo(new V(...ds.camera.home.position), new V(...ds.camera.home.target), 1.4);
+      } else viewer.setView(ds.camera.home, 1.4);
     }
   }
 
@@ -175,6 +179,7 @@ async function boot() {
   applySceneTheme();
 
   const dock = createDock($('#dock'), { schema: ac.controlPanel, systems });
+  if (isNarrow()) dock.setCollapsed(true);
   $('#dock .dock-handle').addEventListener('click', () => setTimeout(updateInsets, 380));
   updateInsets();
   const schem = ac.schematics
@@ -253,46 +258,46 @@ async function boot() {
     modeButtons.forEach((b) => {
       const on = b.dataset.mode === mode;
       b.classList.toggle('is-active', on);
-      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      if (on) { b.setAttribute('aria-current', 'page'); b.scrollIntoView({ block: 'nearest', inline: 'center' }); } else b.removeAttribute('aria-current');
     });
     select3d(null);
+    closeDrawer();
     if (prev === 'walkaround') walk?.stop();
     if (prev === 'failures') failures?.stop();
     if (prev === 'training') training?.stop();
-    const dockEl = $('#dock');
     $('.stage-hint').textContent = HINTS[mode];
 
     viewer.setLightScale(mode === 'flightdeck' && night ? 0.1 : 1);
     $('#schem').hidden = mode !== 'systems' && mode !== 'failures';
     if (mode === 'systems' || mode === 'failures') {
       useDataset('systems');
-      dockEl.classList.add('is-collapsed');
+      dock.setCollapsed(true);
       if (mode === 'failures') {
         failures.start();
-        if (window.innerWidth <= 820) document.body.classList.remove('sidebar-collapsed');
+        if (isNarrow()) document.body.classList.remove('sidebar-collapsed');
       }
       schem.tick();
     } else if (mode === 'training') {
       useDataset('systems');
-      dockEl.classList.add('is-collapsed');
+      dock.setCollapsed(true);
       training.start();
-      if (window.innerWidth <= 820) document.body.classList.remove('sidebar-collapsed');
+      if (isNarrow()) document.body.classList.remove('sidebar-collapsed');
     } else if (mode === 'cabin') {
       useDataset('cabin');
-      dockEl.classList.add('is-collapsed');
+      dock.setCollapsed(true);
     } else if (mode === 'flightdeck') {
       useDataset('flightdeck');
-      dockEl.classList.add('is-collapsed');
+      dock.setCollapsed(true);
     } else {
       useDataset('exterior', { fly: mode === 'explore' && !initial });
       if (mode === 'walkaround') {
         $('#ac-family').textContent = ac.walkaround.title;
-        dockEl.classList.add('is-collapsed');
+        dock.setCollapsed(true);
         parkForWalkaround();
         walk.start();
-        if (window.innerWidth <= 820) document.body.classList.remove('sidebar-collapsed');
+        if (isNarrow()) document.body.classList.remove('sidebar-collapsed');
       } else {
-        dockEl.classList.remove('is-collapsed');
+        dock.setCollapsed(isNarrow());
         $('#ac-family').textContent = ds.family;
         index.refresh();
         if (prev !== 'explore' && prev !== 'flightdeck') viewer.setView(ac.camera.home);
@@ -324,6 +329,11 @@ async function boot() {
 
   $('#search').addEventListener('input', (e) => index.setQuery(e.target.value));
   $('#sidebar-toggle').addEventListener('click', () => document.body.classList.toggle('sidebar-collapsed'));
+  $('#scrim').addEventListener('click', closeDrawer);
+  // rotating a tablet: close the drawer when it would cover the stage, restore the sidebar when there's room
+  narrow.addEventListener('change', () => document.body.classList.toggle('sidebar-collapsed', isNarrow()));
+  // picking a trainer reveals it; the list is re-rendered on click, so listen on the container
+  $('#train').addEventListener('click', (e) => { if (e.target.closest('.train-item')) closeDrawer(); });
   const help = $('#help'), helpBtn = $('#help-toggle');
   helpBtn.addEventListener('click', () => {
     help.hidden = !help.hidden;
@@ -361,8 +371,7 @@ async function boot() {
   if (startMode !== 'explore') setMode(startMode, { initial: true });
   else {
     document.body.dataset.mode = 'explore';
-    const V = viewer.camera.position.constructor;
-    viewer.flyTo(new V(...ac.camera.home.position), new V(...ac.camera.home.target), 2.4);
+    viewer.setView(ac.camera.home, 2.4);
   }
   $('#loading').classList.add('is-done');
   document.body.classList.add('is-ready');

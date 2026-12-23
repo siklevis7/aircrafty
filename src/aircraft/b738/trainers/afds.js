@@ -226,7 +226,8 @@ export default {
     const mcpWrap = $('[data-mcpwrap]'), mcp = $('[data-mcp]');
     const fitMcp = () => {
       const w = mcpWrap.clientWidth || 1180;
-      const k = Math.min(1.25, w / 1180);
+      const k = Math.min(1.25, Math.max(0.62, w / 1180)); // below 0.62 the knobs are too small to use: scroll instead
+      mcpWrap.classList.toggle('is-scroll', w / 1180 < 0.62);
       mcp.style.transform = `scale(${k})`;
       mcpWrap.style.height = `${mcp.offsetHeight * k}px`;
     };

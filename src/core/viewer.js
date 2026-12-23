@@ -182,7 +182,7 @@ export class Viewer {
     this.camera.near = lim.near;
     this.camera.fov = lim.fov;
     this.baseFov = lim.fov;
-    this.camera.updateProjectionMatrix();
+    this._fitFov();
     this.bounds = cfg.bounds ? { min: new THREE.Vector3(...cfg.bounds.min), max: new THREE.Vector3(...cfg.bounds.max) } : null;
     this.focusCfg = { scale: 1.85, add: 3, min: 5, max: 66, ...(cfg.focus || {}) };
     this.flight = null;
@@ -333,9 +333,16 @@ export class Viewer {
     this.flyTo(center.clone().addScaledVector(dir, dist), center);
   }
 
-  setView(view) {
+  setView(view, duration) {
     if (!view) return;
-    this.flyTo(new THREE.Vector3(...view.position), new THREE.Vector3(...view.target));
+    const position = new THREE.Vector3(...view.position), target = new THREE.Vector3(...view.target);
+    // Views are composed for a wide stage: on a tall one, back away so the whole aircraft fits.
+    if (this.outdoor && this.camera.aspect < 1.1) {
+      const offset = position.clone().sub(target);
+      const dist = Math.min(offset.length() * Math.min(2, 1.1 / this.camera.aspect), this.controls.maxDistance);
+      position.copy(target).add(offset.setLength(dist));
+    }
+    this.flyTo(position, target, duration);
   }
 
   flyTo(position, target, duration = 1.1, { arc = 0 } = {}) {
@@ -416,6 +423,12 @@ export class Viewer {
   // ------------------------------------------------------------------ internals
   setFov(deg) { this.camera.fov = deg; this.camera.updateProjectionMatrix(); }
 
+  /** Inside the aircraft, widen the lens on tall screens so more than one panel is in view. */
+  _fitFov() {
+    if (this.baseFov && !this.outdoor) this.camera.fov = this.camera.aspect < 1 ? Math.min(84, this.baseFov * 1.3) : this.baseFov;
+    this.camera.updateProjectionMatrix();
+  }
+
   /** Stop rendering (tickers keep running) while another view covers the 3D scene. */
   setPaused(p) { this.paused = p; }
 
@@ -434,6 +447,7 @@ export class Viewer {
     this.renderer.setSize(w, h, false);
     this.post?.setSize(w, h, this.renderer.getPixelRatio());
     this.camera.aspect = w / h;
+    this._fitFov();
     this._applyInsets();
   }
 
